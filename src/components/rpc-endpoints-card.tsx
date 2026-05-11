@@ -109,7 +109,7 @@ function createProbingState(endpoint: string, protocol: RpcProtocol): EndpointPr
     status: "probing",
     latencyMs: null,
     checkedAt: null,
-    reason: "正在进行 WebSocket 握手",
+    reason: "正在发送 EasyTier 二进制 HandShake",
   }
 }
 
@@ -372,7 +372,7 @@ export function RpcEndpointsCard() {
                   </Badge>
                 </div>
                 <CardDescription className="mt-1 text-slate-400">
-                  页面会直接发起 EasyTier WebSocket 握手，实时判断 RPC 入口是否可达。
+                  页面会直接发送 EasyTier 二进制 HandShake，实时判断 RPC 入口是否可达。
                 </CardDescription>
               </div>
             </div>
