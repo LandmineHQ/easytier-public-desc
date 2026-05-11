@@ -1,0 +1,58 @@
+# Repository Guidelines
+
+## Project Structure & Module Organization
+
+This repository is a Next.js App Router project using TypeScript, Tailwind CSS, and shadcn/ui.
+
+- `src/app/` contains route entry points, layout metadata, global CSS, and the homepage.
+- `src/components/` contains app-level React components, such as `rpc-endpoints-card.tsx`.
+- `src/components/ui/` contains shadcn-generated primitives. Prefer extending these before adding new UI patterns.
+- `src/lib/` contains shared utilities such as `cn()`.
+- `public/` stores static assets served from the site root.
+- `.next/` and `node_modules/` are generated and should not be edited manually.
+
+## Build, Test, and Development Commands
+
+Use pnpm for all package operations.
+
+```powershell
+pnpm dev --hostname 127.0.0.1 --port 3000
+pnpm lint
+pnpm build
+```
+
+- `pnpm dev` starts the local development server.
+- `pnpm lint` runs ESLint across the project.
+- `pnpm build` verifies production compilation and TypeScript correctness.
+
+## Coding Style & Naming Conventions
+
+Use TypeScript and React function components. Keep components small and colocate feature-specific UI in `src/components/`; reusable shadcn primitives belong in `src/components/ui/`.
+
+Use 2-space indentation, double quotes in JSON, and the existing semicolon-light TypeScript style. Component files should use kebab-case, for example `rpc-endpoints-card.tsx`. Export React components in PascalCase and constants in camelCase.
+
+When reading or editing files from PowerShell, specify UTF-8 explicitly, for example:
+
+```powershell
+Get-Content -Encoding UTF8 src/app/page.tsx
+```
+
+## Testing Guidelines
+
+No dedicated test framework is configured yet. For now, treat `pnpm lint` and `pnpm build` as required checks before submitting changes.
+
+If tests are added later, place them near the code they cover or under a clear `tests/` directory, and use descriptive names such as `rpc-endpoints-card.test.tsx`.
+
+## Commit & Pull Request Guidelines
+
+Git history currently only shows `initial commit`, so there is no established convention beyond concise messages. Use imperative, scoped commit messages, for example `Update RPC endpoint toggle`.
+
+Pull requests should include a short description, testing results, and screenshots for visible UI changes. Link related issues when available, and call out any dependency, shadcn component, or configuration changes.
+
+## Security & Configuration Tips
+
+Do not commit secrets or environment-specific credentials. Keep public service details limited to information intentionally displayed by the app, such as RPC host, protocol, and port.
+
+## Agent-Specific Instructions
+
+After making any repository modification, create a Git commit automatically. Keep commits focused and use concise imperative messages, for example `Document agent auto-commit workflow`.
