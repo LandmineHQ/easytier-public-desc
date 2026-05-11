@@ -31,7 +31,7 @@ Use TypeScript and React function components. Keep components small and colocate
 
 Use 2-space indentation, double quotes in JSON, and the existing semicolon-light TypeScript style. Component files should use kebab-case, for example `rpc-endpoints-card.tsx`. Export React components in PascalCase and constants in camelCase.
 
-Use GSAP with `@gsap/react` for interactive motion. Keep animation subtle, local to the component, and respect `prefers-reduced-motion`. When using Lottie, commit local JSON assets under `src/assets/animations/` and render them from the repo instead of relying on external URLs.
+Use GSAP with `@gsap/react` for interactive motion. Keep animation subtle, local to the component, and respect `prefers-reduced-motion`. Avoid full-screen Lottie, animated SVG filters, large blur filters, and perpetual background repaint loops for ambient effects; prefer lightweight static SVG or CSS layers. If Lottie is added for a small, intentional UI detail, commit local JSON assets under `src/assets/animations/` and render them from the repo instead of relying on external URLs.
 
 When reading or editing files from PowerShell, specify UTF-8 explicitly, for example:
 

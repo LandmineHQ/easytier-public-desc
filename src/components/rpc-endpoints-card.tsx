@@ -10,7 +10,6 @@ import {
 } from "react"
 import { useGSAP } from "@gsap/react"
 import gsap from "gsap"
-import Lottie from "lottie-react"
 import {
   Activity,
   Check,
@@ -29,7 +28,6 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
-import networkSignalAnimation from "@/assets/animations/network-signal.json"
 import { cn } from "@/lib/utils"
 
 gsap.registerPlugin(useGSAP)
@@ -41,7 +39,6 @@ const rpcPort = "443"
 export function RpcEndpointsCard() {
   const [showPort, setShowPort] = useState(true)
   const [copiedProtocol, setCopiedProtocol] = useState<string | null>(null)
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -67,7 +64,6 @@ export function RpcEndpointsCard() {
   useGSAP(
     () => {
       reducedMotionRef.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      setPrefersReducedMotion(reducedMotionRef.current)
 
       if (reducedMotionRef.current) {
         return
@@ -87,13 +83,6 @@ export function RpcEndpointsCard() {
         delay: 0.15,
         stagger: 0.08,
         ease: "power3.out",
-      })
-
-      gsap.to("[data-border-line]", {
-        backgroundPosition: "200% 0%",
-        duration: 6,
-        repeat: -1,
-        ease: "none",
       })
 
       gsap.to("[data-status-dot]", {
@@ -172,7 +161,7 @@ export function RpcEndpointsCard() {
         data-main-card
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="relative mx-auto max-w-4xl rounded-lg p-px shadow-[0_28px_90px_rgba(8,145,178,0.24)] will-change-transform"
+        className="relative mx-auto max-w-4xl rounded-lg p-px shadow-[0_24px_72px_rgba(8,145,178,0.2)]"
         style={
           {
             transformStyle: "preserve-3d",
@@ -180,13 +169,12 @@ export function RpcEndpointsCard() {
         }
       >
         <div
-          data-border-line
-          className="absolute inset-0 rounded-lg bg-[linear-gradient(90deg,rgba(34,211,238,0.72),rgba(52,211,153,0.62),rgba(125,211,252,0.34),rgba(34,211,238,0.72))] bg-[length:200%_100%]"
+          className="absolute inset-0 rounded-lg bg-[linear-gradient(90deg,rgba(34,211,238,0.72),rgba(52,211,153,0.62),rgba(125,211,252,0.34),rgba(34,211,238,0.72))]"
         />
 
-        <Card className="relative overflow-hidden rounded-[7px] border-0 bg-[#071827]/95 py-0 text-slate-100 shadow-none backdrop-blur-xl">
+        <Card className="relative overflow-hidden rounded-[7px] border-0 bg-[#071827]/98 py-0 text-slate-100 shadow-none">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[linear-gradient(180deg,rgba(34,211,238,0.16),transparent)]" />
-          <div className="pointer-events-none absolute -right-24 -top-24 size-52 rounded-full bg-cyan-300/10 blur-3xl" />
+          <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.14),transparent_64%)]" />
           <CardHeader className="relative gap-4 p-5 sm:p-6">
             <div className="flex min-w-0 items-start gap-3">
               <div className="relative flex size-11 shrink-0 items-center justify-center rounded-lg border border-cyan-300/25 bg-cyan-300/10 text-cyan-200 shadow-[0_0_30px_rgba(34,211,238,0.18)]">
@@ -218,13 +206,9 @@ export function RpcEndpointsCard() {
                   className="pointer-events-none hidden size-10 overflow-hidden rounded-md border border-cyan-300/15 bg-cyan-300/10 sm:block"
                   aria-hidden="true"
                 >
-                  <Lottie
-                    animationData={networkSignalAnimation}
-                    loop={!prefersReducedMotion}
-                    autoplay={!prefersReducedMotion}
-                    className="size-full scale-125"
-                    rendererSettings={{ preserveAspectRatio: "xMidYMid meet" }}
-                  />
+                  <span className="flex size-full items-center justify-center text-cyan-100">
+                    <RadioTower className="size-4" />
+                  </span>
                 </span>
                 <span className="whitespace-nowrap">显示端口</span>
                 <Switch

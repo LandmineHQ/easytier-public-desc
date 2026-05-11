@@ -22,7 +22,7 @@ const notices = [
 export function HomepageNotices() {
   return (
     <div
-      className="flex w-full max-w-4xl flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-lg border border-cyan-300/10 bg-slate-950/35 px-3 py-2 text-xs text-slate-400 shadow-[0_16px_44px_rgba(2,8,23,0.22)] backdrop-blur-md"
+      className="flex w-full max-w-4xl flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-lg border border-cyan-300/10 bg-slate-950/55 px-3 py-2 text-xs text-slate-400 shadow-[0_16px_44px_rgba(2,8,23,0.18)]"
       aria-label="首页提醒"
     >
       {notices.map(({ label, text, icon: Icon, className, iconClassName }) => (
