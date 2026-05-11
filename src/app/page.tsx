@@ -1,52 +1,27 @@
-import { Cloud } from "lucide-react"
-
 import { RpcEndpointsCard } from "@/components/rpc-endpoints-card"
 import { ServiceDetailsDrawer } from "@/components/service-details-drawer"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-background">
-      <section className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
-        <div className="flex w-full max-w-5xl flex-col items-center gap-7">
-          <div className="w-full max-w-4xl text-center">
-            <h1 className="text-2xl font-semibold tracking-normal text-foreground sm:text-3xl">
+    <main className="min-h-screen overflow-hidden bg-[linear-gradient(180deg,#f8fafc_0%,#f5fff9_52%,#f7fbff_100%)] text-foreground">
+      <section className="relative flex min-h-screen items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(15,23,42,0.055)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,23,42,0.055)_1px,transparent_1px)] bg-[size:46px_46px] [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_82%,transparent)]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent" />
+
+        <div className="relative flex w-full max-w-4xl flex-col items-center gap-7">
+          <div className="w-full text-center">
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-emerald-700">
+              Public RPC Service
+            </p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-normal text-slate-950 sm:text-4xl">
               EasyTier 公共打洞服务
             </h1>
-            <p className="mt-2 text-sm text-muted-foreground">仅提供打洞，不提供中转服务。</p>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-600">
+              连接地址是首要信息。服务仅提供打洞，不提供中转。
+            </p>
           </div>
 
-          <div className="grid w-full gap-4 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-stretch">
-            <RpcEndpointsCard />
-
-            <Card size="sm" className="rounded-lg bg-muted/20">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Cloud className="size-4 text-sky-600" />
-                  服务器信息
-                </CardTitle>
-                <CardDescription>服务器本身在天翼云。</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div>
-                  <p className="text-xs text-muted-foreground">服务类型</p>
-                  <p className="mt-1 text-sm font-medium">打洞服务，不提供中转</p>
-                </div>
-                <Separator />
-                <div>
-                  <p className="text-xs text-muted-foreground">费用</p>
-                  <p className="mt-1 text-sm font-medium">免费使用</p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          <RpcEndpointsCard />
 
           <ServiceDetailsDrawer />
         </div>
