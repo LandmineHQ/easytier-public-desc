@@ -315,11 +315,11 @@ export function RpcEndpointsCard() {
         ease: "sine.inOut",
       })
 
-      const rotateXTo = gsap.quickTo(stage, "rotateX", {
+      const rotateXTo = gsap.quickTo(stage, "rotationX", {
         duration: 0.85,
         ease: "power3.out",
       })
-      const rotateYTo = gsap.quickTo(stage, "rotateY", {
+      const rotateYTo = gsap.quickTo(stage, "rotationY", {
         duration: 0.85,
         ease: "power3.out",
       })
