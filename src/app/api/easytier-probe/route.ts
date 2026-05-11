@@ -16,6 +16,7 @@ const maxTimeoutMs = 10000
 const maxProbeCount = 16
 
 type ProbeRequestBody = {
+  allowArbitrary?: unknown
   urls?: unknown
   timeoutMs?: unknown
 }
@@ -32,16 +33,28 @@ export async function POST(request: Request) {
   const urls = Array.isArray(body.urls)
     ? body.urls.filter((url): url is string => typeof url === "string").slice(0, maxProbeCount)
     : []
+  const allowArbitrary = body.allowArbitrary === true
   const timeoutMs = normalizeTimeout(body.timeoutMs)
   const checkedAt = Date.now()
 
   const results = await Promise.all(
     urls.map((url) => {
-      if (!isAllowedEndpoint(url)) {
-        return createBlockedResult(url, checkedAt)
+      const allowed = allowArbitrary ? isSupportedCustomEndpoint(url) : isAllowedEndpoint(url)
+
+      if (!allowed) {
+        return createBlockedResult(
+          url,
+          checkedAt,
+          allowArbitrary
+            ? "请输入完整的 EasyTier 协议地址"
+            : "仅允许探测公开 RPC 的 EasyTier 协议入口"
+        )
       }
 
-      return probeEasyTierNodeEndpoint(url, { allowedHost: rpcHost, timeoutMs })
+      return probeEasyTierNodeEndpoint(url, {
+        allowedHost: allowArbitrary ? undefined : rpcHost,
+        timeoutMs,
+      })
     })
   )
 
@@ -77,7 +90,22 @@ function isAllowedEndpoint(rawUrl: string) {
   }
 }
 
-function createBlockedResult(url: string, checkedAt: number): EasyTierWsProbeResult {
+function isSupportedCustomEndpoint(rawUrl: string) {
+  try {
+    const url = new URL(rawUrl)
+    const protocol = getEasyTierProbeProtocol(rawUrl)
+
+    return Boolean(protocol && url.hostname && !url.username && !url.password)
+  } catch {
+    return false
+  }
+}
+
+function createBlockedResult(
+  url: string,
+  checkedAt: number,
+  reason: string
+): EasyTierWsProbeResult {
   const protocol = getEasyTierProbeProtocol(url) ?? "tcp"
 
   return {
@@ -86,6 +114,6 @@ function createBlockedResult(url: string, checkedAt: number): EasyTierWsProbeRes
     status: "blocked",
     latencyMs: null,
     checkedAt,
-    reason: "仅允许探测公开 RPC 的 EasyTier 协议入口",
+    reason,
   }
 }
