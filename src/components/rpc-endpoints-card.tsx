@@ -35,7 +35,6 @@ import {
 } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import {
-  EasyTierWsProbe,
   type EasyTierWsProbeResult,
   type EasyTierWsProbeStatus,
 } from "@/lib/easytier-ws-probe"
@@ -63,6 +62,10 @@ type EndpointProbeState = {
 }
 
 type EndpointProbeMap = Record<string, EndpointProbeState>
+type RpcEndpoint = {
+  endpoint: string
+  protocol: RpcProtocol
+}
 
 const probeStatusMeta: Record<
   ProbeViewStatus,
@@ -126,6 +129,57 @@ function createProbeState(result: EasyTierWsProbeResult): EndpointProbeState {
   }
 }
 
+function createProbeErrorState(endpoint: RpcEndpoint, reason: string): EasyTierWsProbeResult {
+  return {
+    url: endpoint.endpoint,
+    protocol: endpoint.protocol,
+    status: "blocked",
+    latencyMs: null,
+    checkedAt: Date.now(),
+    reason,
+  }
+}
+
+async function probeRpcEndpoints(endpoints: RpcEndpoint[]) {
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => {
+    controller.abort()
+  }, probeTimeoutMs + 1500)
+
+  try {
+    const response = await fetch("/api/easytier-probe", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        urls: endpoints.map(({ endpoint }) => endpoint),
+        timeoutMs: probeTimeoutMs,
+      }),
+      cache: "no-store",
+      signal: controller.signal,
+    })
+
+    if (!response.ok) {
+      throw new Error("probe api failed")
+    }
+
+    const data = (await response.json()) as { results?: EasyTierWsProbeResult[] }
+
+    if (!Array.isArray(data.results)) {
+      throw new Error("probe api returned invalid payload")
+    }
+
+    return data.results
+  } catch {
+    return endpoints.map((endpoint) =>
+      createProbeErrorState(endpoint, "本站 EasyTier 探测接口不可用")
+    )
+  } finally {
+    clearTimeout(timeoutId)
+  }
+}
+
 function getAggregateProbeStatus(states: EndpointProbeState[]): ProbeViewStatus {
   if (states.some((state) => state.status === "probing")) {
     return "probing"
@@ -161,11 +215,6 @@ export function RpcEndpointsCard() {
   const stageRef = useRef<HTMLDivElement>(null)
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reducedMotionRef = useRef(false)
-  const probeRef = useRef<EasyTierWsProbe | null>(null)
-
-  if (probeRef.current == null) {
-    probeRef.current = new EasyTierWsProbe({ timeoutMs: probeTimeoutMs })
-  }
 
   const endpoints = useMemo(
     () =>
@@ -199,26 +248,26 @@ export function RpcEndpointsCard() {
 
   useEffect(() => {
     let active = true
-    const probe = probeRef.current
+    const probingTimerId = setTimeout(() => {
+      if (!active) {
+        return
+      }
 
-    if (!probe) {
-      return
-    }
+      setProbeStates((current) => {
+        const next = { ...current }
 
-    setProbeStates((current) => {
-      const next = { ...current }
+        endpoints.forEach(({ endpoint, protocol }) => {
+          next[endpoint] = {
+            ...createProbingState(endpoint, protocol),
+            checkedAt: current[endpoint]?.checkedAt ?? null,
+          }
+        })
 
-      endpoints.forEach(({ endpoint, protocol }) => {
-        next[endpoint] = {
-          ...createProbingState(endpoint, protocol),
-          checkedAt: current[endpoint]?.checkedAt ?? null,
-        }
+        return next
       })
+    }, 0)
 
-      return next
-    })
-
-    probe.probeMany(endpoints.map(({ endpoint }) => endpoint)).then((results) => {
+    probeRpcEndpoints(endpoints).then((results) => {
       if (!active) {
         return
       }
@@ -237,6 +286,7 @@ export function RpcEndpointsCard() {
 
     return () => {
       active = false
+      clearTimeout(probingTimerId)
     }
   }, [endpoints, probeRunId])
 
@@ -374,7 +424,7 @@ export function RpcEndpointsCard() {
                   </Badge>
                 </div>
                 <CardDescription className="mt-1 text-slate-400">
-                  页面会直接发送 EasyTier 二进制 HandShake，实时判断 RPC 入口是否可达。
+                  页面会请求本站探测端发送 EasyTier 二进制 HandShake，实时判断 RPC 入口是否可达。
                 </CardDescription>
               </div>
             </div>
