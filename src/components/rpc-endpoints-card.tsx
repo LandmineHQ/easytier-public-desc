@@ -223,13 +223,17 @@ export function RpcEndpointsCard() {
             </div>
 
             <CardAction>
-              <label className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white/80 px-3 py-2 text-sm text-slate-600 shadow-sm">
-                <span className="pointer-events-none hidden h-8 w-24 overflow-hidden sm:block" aria-hidden="true">
+              <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white/80 py-1.5 pl-1.5 pr-3 text-sm text-slate-600 shadow-sm">
+                <span
+                  className="pointer-events-none hidden size-10 overflow-hidden rounded-md border border-emerald-100 bg-emerald-50/70 sm:block"
+                  aria-hidden="true"
+                >
                   <Lottie
                     animationData={networkSignalAnimation}
                     loop={!prefersReducedMotion}
                     autoplay={!prefersReducedMotion}
-                    className="h-full w-full"
+                    className="size-full scale-125"
+                    rendererSettings={{ preserveAspectRatio: "xMidYMid meet" }}
                   />
                 </span>
                 <span className="whitespace-nowrap">显示端口</span>
