@@ -3,12 +3,14 @@
 import {
   type CSSProperties,
   type PointerEvent,
+  useEffect,
   useMemo,
   useRef,
   useState,
 } from "react"
 import { useGSAP } from "@gsap/react"
 import gsap from "gsap"
+import Lottie from "lottie-react"
 import {
   Activity,
   Check,
@@ -31,6 +33,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
+import networkSignalAnimation from "@/assets/animations/network-signal.json"
 import { cn } from "@/lib/utils"
 
 gsap.registerPlugin(useGSAP)
@@ -49,6 +52,7 @@ const serviceFacts = [
 export function RpcEndpointsCard() {
   const [showPort, setShowPort] = useState(true)
   const [copiedProtocol, setCopiedProtocol] = useState<string | null>(null)
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -63,9 +67,18 @@ export function RpcEndpointsCard() {
     [showPort]
   )
 
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current)
+      }
+    }
+  }, [])
+
   useGSAP(
     () => {
       reducedMotionRef.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      setPrefersReducedMotion(reducedMotionRef.current)
 
       if (reducedMotionRef.current) {
         return
@@ -94,13 +107,6 @@ export function RpcEndpointsCard() {
         ease: "none",
       })
 
-      gsap.to("[data-signal-path]", {
-        strokeDashoffset: -80,
-        duration: 2.4,
-        repeat: -1,
-        ease: "none",
-      })
-
       gsap.to("[data-status-dot]", {
         scale: 1.55,
         opacity: 0.28,
@@ -109,12 +115,6 @@ export function RpcEndpointsCard() {
         yoyo: true,
         ease: "sine.inOut",
       })
-
-      return () => {
-        if (resetTimerRef.current) {
-          clearTimeout(resetTimerRef.current)
-        }
-      }
     },
     { scope: rootRef }
   )
@@ -131,11 +131,12 @@ export function RpcEndpointsCard() {
     const y = (event.clientY - rect.top) / rect.height
 
     gsap.to(stage, {
-      rotateX: (0.5 - y) * 2.5,
-      rotateY: (x - 0.5) * 3.5,
-      y: -2,
-      duration: 0.35,
-      ease: "power2.out",
+      rotateX: (0.5 - y) * 1.1,
+      rotateY: (x - 0.5) * 1.6,
+      y: -1,
+      duration: 0.8,
+      ease: "power3.out",
+      overwrite: "auto",
       transformPerspective: 900,
       transformOrigin: "center",
     })
@@ -152,8 +153,9 @@ export function RpcEndpointsCard() {
       rotateX: 0,
       rotateY: 0,
       y: 0,
-      duration: 0.5,
-      ease: "power3.out",
+      duration: 0.9,
+      ease: "power4.out",
+      overwrite: "auto",
     })
   }
 
@@ -221,7 +223,15 @@ export function RpcEndpointsCard() {
             </div>
 
             <CardAction>
-              <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white/80 px-3 py-2 text-sm text-slate-600 shadow-sm">
+              <label className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white/80 px-3 py-2 text-sm text-slate-600 shadow-sm">
+                <span className="pointer-events-none hidden h-8 w-24 overflow-hidden sm:block" aria-hidden="true">
+                  <Lottie
+                    animationData={networkSignalAnimation}
+                    loop={!prefersReducedMotion}
+                    autoplay={!prefersReducedMotion}
+                    className="h-full w-full"
+                  />
+                </span>
                 <span className="whitespace-nowrap">显示端口</span>
                 <Switch
                   size="sm"
@@ -299,28 +309,6 @@ export function RpcEndpointsCard() {
               ))}
             </div>
           </CardContent>
-
-          <svg
-            className="pointer-events-none absolute right-4 top-5 hidden h-20 w-36 text-emerald-500/35 sm:block"
-            viewBox="0 0 160 84"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M2 42H44C55 42 56 18 69 18H158"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeDasharray="8 10"
-              data-signal-path
-            />
-            <path
-              d="M2 42H52C65 42 66 66 80 66H158"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeDasharray="8 10"
-              data-signal-path
-            />
-          </svg>
         </Card>
       </div>
     </div>
