@@ -19,11 +19,13 @@ Use pnpm for all package operations.
 pnpm dev --hostname 127.0.0.1 --port 3000
 pnpm lint
 pnpm build
+pnpm build:start
 ```
 
 - `pnpm dev` starts the local development server.
 - `pnpm lint` runs ESLint across the project.
 - `pnpm build` verifies production compilation and TypeScript correctness.
+- `pnpm build:start` builds the production app, then starts it with `next start`.
 
 ## Coding Style & Naming Conventions
 
