@@ -1,7 +1,6 @@
 import {
   AlertTriangle,
   BookOpenText,
-  Cable,
   Cloud,
   ExternalLink,
   Gamepad2,
@@ -14,6 +13,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
+import { RpcEndpointsCard } from "@/components/rpc-endpoints-card"
 import {
   Card,
   CardAction,
@@ -24,12 +24,6 @@ import {
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
-
-const rpcEndpoints = [
-  "ws://rpc.landmine.top/",
-  "wss://rpc.landmine.top/",
-  "wss://rpc.landmine.top:443/",
-]
 
 const useCases = [
   {
@@ -76,30 +70,7 @@ export default function Home() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-[1.25fr_0.75fr]">
-            <Card className="rounded-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Cable className="size-4 text-emerald-600" />
-                  连接地址
-                </CardTitle>
-                <CardDescription>将下列 RPC 地址填入 EasyTier 配置。</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {rpcEndpoints.map((endpoint) => (
-                    <div
-                      key={endpoint}
-                      className="flex items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3 py-2"
-                    >
-                      <code className="break-all font-mono text-sm text-foreground">{endpoint}</code>
-                      <Badge variant="secondary" className="shrink-0">
-                        RPC
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+            <RpcEndpointsCard />
 
             <Card className="rounded-lg">
               <CardHeader>
