@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import {
   createProbeApiErrorResult,
   createProbeState,
@@ -24,6 +25,18 @@ import {
   type EndpointProbeState,
 } from "@/components/easytier-probe-client"
 import { cn } from "@/lib/utils"
+
+const customProbeProtocols = [
+  "tcp://",
+  "udp://",
+  "ws://",
+  "wss://",
+  "http://",
+  "https://",
+  "txt://",
+  "srv://",
+  "src://",
+] as const
 
 export function CustomProbeCard() {
   const [copiedTarget, setCopiedTarget] = useState<string | null>(null)
@@ -112,15 +125,21 @@ export function CustomProbeCard() {
         <CardContent className="relative space-y-4 p-5 pt-0 sm:p-6 sm:pt-0">
           <div className="space-y-3">
             <div className="flex flex-col gap-3 lg:flex-row">
-              <input
+              <Input
                 value={customProbeUrl}
                 onChange={(event) => setCustomProbeUrl(event.target.value)}
-                placeholder="tcp://demo.example.com:11010/ 或 https://connector.example.com/"
-                className="h-11 w-full rounded-lg border border-cyan-300/15 bg-slate-950/80 px-3 font-mono text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan-300/35 focus:ring-2 focus:ring-cyan-300/15"
+                list="custom-probe-protocols"
+                placeholder="先输入协议头，例如 tcp://demo.example.com:11010/"
+                className="h-11 rounded-lg border-cyan-300/15 bg-slate-950/80 font-mono text-sm text-slate-100 placeholder:text-slate-500 focus-visible:border-cyan-300/35 focus-visible:ring-cyan-300/15"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
               />
+              <datalist id="custom-probe-protocols">
+                {customProbeProtocols.map((protocol) => (
+                  <option key={protocol} value={protocol} />
+                ))}
+              </datalist>
               <Button
                 type="button"
                 className="h-11 shrink-0 bg-cyan-300/14 text-cyan-100 hover:bg-cyan-300/18 lg:min-w-32"
@@ -136,11 +155,7 @@ export function CustomProbeCard() {
               </Button>
             </div>
             <p className="text-xs leading-5 text-slate-400">
-              支持 <code className="text-cyan-100">tcp://</code> <code className="text-cyan-100">udp://</code>{" "}
-              <code className="text-cyan-100">ws://</code> <code className="text-cyan-100">wss://</code>{" "}
-              <code className="text-cyan-100">http://</code> <code className="text-cyan-100">https://</code>{" "}
-              <code className="text-cyan-100">txt://</code> <code className="text-cyan-100">srv://</code>{" "}
-              <code className="text-cyan-100">src://</code>。需带完整协议头；专用底层协议当前会返回已识别但未伪造握手。
+              输入框可提示协议前缀，地址需带完整协议头。
             </p>
           </div>
 
