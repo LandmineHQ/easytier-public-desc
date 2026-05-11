@@ -70,6 +70,19 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
 }
 
+function getStagePointerRatio(stage: HTMLDivElement, event: globalThis.PointerEvent) {
+  const rect = stage.getBoundingClientRect()
+  const centerX = rect.left + rect.width / 2
+  const centerY = rect.top + rect.height / 2
+  const ratioX = (event.clientX - centerX) / Math.max(rect.width / 2, 1)
+  const ratioY = (event.clientY - centerY) / Math.max(rect.height / 2, 1)
+
+  return {
+    ratioX: clamp(ratioX, -1.15, 1.15),
+    ratioY: clamp(ratioY, -1.15, 1.15),
+  }
+}
+
 function createRpcEndpoint(protocol: RpcProtocol, port: string | undefined, showPort: boolean) {
   const shouldShowPort = Boolean(port && showPort)
   const endpoint = `${protocol}://${rpcHost}${shouldShowPort ? `:${port}` : ""}/`
@@ -252,6 +265,23 @@ export function RpcEndpointsCard() {
         return
       }
 
+      gsap.set(stage, {
+        force3D: true,
+        transformOrigin: "center center",
+        transformStyle: "preserve-3d",
+        willChange: "transform",
+      })
+      gsap.set("[data-main-card]", {
+        force3D: true,
+        transformOrigin: "center center",
+        z: 28,
+      })
+      gsap.set("[data-custom-card]", {
+        force3D: true,
+        transformOrigin: "center center",
+        z: 16,
+      })
+
       gsap.from("[data-main-card]", {
         y: 18,
         opacity: 0,
@@ -305,15 +335,11 @@ export function RpcEndpointsCard() {
       }
 
       const handleWindowPointerMove = (event: globalThis.PointerEvent) => {
-        const rect = stage.getBoundingClientRect()
-        const offsetX =
-          (event.clientX - (rect.left + rect.width / 2)) / window.innerWidth
-        const offsetY =
-          (event.clientY - (rect.top + rect.height / 2)) / window.innerHeight
+        const { ratioX, ratioY } = getStagePointerRatio(stage, event)
 
-        rotateXTo(clamp(-offsetY * 8, -1.6, 1.6))
-        rotateYTo(clamp(offsetX * 10, -2.4, 2.4))
-        liftTo(-1.5)
+        rotateXTo(ratioY * -5.5)
+        rotateYTo(ratioX * 7.5)
+        liftTo(-6)
       }
 
       window.addEventListener("pointermove", handleWindowPointerMove, { passive: true })
@@ -348,13 +374,23 @@ export function RpcEndpointsCard() {
   }
 
   return (
-    <div ref={rootRef} className="w-full">
+    <div
+      ref={rootRef}
+      className="w-full"
+      style={
+        {
+          perspective: "1600px",
+          perspectiveOrigin: "50% 38%",
+        } as CSSProperties
+      }
+    >
       <div
         ref={stageRef}
         className="mx-auto flex max-w-4xl flex-col gap-4"
         style={
           {
             transformStyle: "preserve-3d",
+            willChange: "transform",
           } as CSSProperties
         }
       >
