@@ -3,6 +3,7 @@
 import {
   type CSSProperties,
   type PointerEvent,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -14,7 +15,12 @@ import {
   Activity,
   Check,
   Copy,
+  LoaderCircle,
   RadioTower,
+  RefreshCcw,
+  ShieldAlert,
+  WifiOff,
+  type LucideIcon,
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -28,21 +34,136 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
+import {
+  EasyTierWsProbe,
+  type EasyTierWsProbeResult,
+  type EasyTierWsProbeStatus,
+} from "@/lib/easytier-ws-probe"
 import { cn } from "@/lib/utils"
 
 gsap.registerPlugin(useGSAP)
 
-const rpcProtocols = ["ws", "wss"]
+const rpcProtocols = ["ws", "wss"] as const
 const rpcHost = "rpc.landmine.top"
 const rpcPort = "443"
+const probeTimeoutMs = 4000
+
+type RpcProtocol = (typeof rpcProtocols)[number]
+type ProbeViewStatus = EasyTierWsProbeStatus | "probing"
+
+type EndpointProbeState = {
+  url: string
+  protocol: RpcProtocol
+  status: ProbeViewStatus
+  latencyMs: number | null
+  checkedAt: number | null
+  reason: string
+}
+
+type EndpointProbeMap = Record<string, EndpointProbeState>
+
+const probeStatusMeta: Record<
+  ProbeViewStatus,
+  {
+    label: string
+    icon: LucideIcon
+    badgeClassName: string
+    dotClassName: string
+    textClassName: string
+  }
+> = {
+  probing: {
+    label: "Checking",
+    icon: LoaderCircle,
+    badgeClassName: "border-sky-300/25 bg-sky-300/10 text-sky-100",
+    dotClassName: "bg-sky-300",
+    textClassName: "text-sky-200/80",
+  },
+  online: {
+    label: "Online",
+    icon: Activity,
+    badgeClassName: "border-emerald-300/25 bg-emerald-300/10 text-emerald-200",
+    dotClassName: "bg-emerald-300",
+    textClassName: "text-emerald-200/80",
+  },
+  offline: {
+    label: "Offline",
+    icon: WifiOff,
+    badgeClassName: "border-rose-300/25 bg-rose-300/10 text-rose-200",
+    dotClassName: "bg-rose-300",
+    textClassName: "text-rose-200/80",
+  },
+  blocked: {
+    label: "Blocked",
+    icon: ShieldAlert,
+    badgeClassName: "border-amber-300/25 bg-amber-300/10 text-amber-100",
+    dotClassName: "bg-amber-300",
+    textClassName: "text-amber-100/80",
+  },
+}
+
+function createProbingState(endpoint: string, protocol: RpcProtocol): EndpointProbeState {
+  return {
+    url: endpoint,
+    protocol,
+    status: "probing",
+    latencyMs: null,
+    checkedAt: null,
+    reason: "正在进行 WebSocket 握手",
+  }
+}
+
+function createProbeState(result: EasyTierWsProbeResult): EndpointProbeState {
+  return {
+    url: result.url,
+    protocol: result.protocol,
+    status: result.status,
+    latencyMs: result.latencyMs,
+    checkedAt: result.checkedAt,
+    reason: result.reason,
+  }
+}
+
+function getAggregateProbeStatus(states: EndpointProbeState[]): ProbeViewStatus {
+  if (states.some((state) => state.status === "probing")) {
+    return "probing"
+  }
+
+  if (states.some((state) => state.status === "online")) {
+    return "online"
+  }
+
+  if (states.every((state) => state.status === "blocked")) {
+    return "blocked"
+  }
+
+  return "offline"
+}
+
+function formatProbeTime(timestamp: number) {
+  return new Intl.DateTimeFormat("zh-CN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).format(timestamp)
+}
 
 export function RpcEndpointsCard() {
   const [showPort, setShowPort] = useState(true)
   const [copiedProtocol, setCopiedProtocol] = useState<string | null>(null)
+  const [probeStates, setProbeStates] = useState<EndpointProbeMap>({})
+  const [probeRunId, setProbeRunId] = useState(0)
+  const [lastProbeAt, setLastProbeAt] = useState<number | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reducedMotionRef = useRef(false)
+  const probeRef = useRef<EasyTierWsProbe | null>(null)
+
+  if (probeRef.current == null) {
+    probeRef.current = new EasyTierWsProbe({ timeoutMs: probeTimeoutMs })
+  }
 
   const endpoints = useMemo(
     () =>
@@ -53,6 +174,19 @@ export function RpcEndpointsCard() {
     [showPort]
   )
 
+  const currentProbeStates = endpoints.map(({ endpoint, protocol }) => {
+    return probeStates[endpoint] ?? createProbingState(endpoint, protocol)
+  })
+  const aggregateStatus = getAggregateProbeStatus(currentProbeStates)
+  const aggregateMeta = probeStatusMeta[aggregateStatus]
+  const AggregateIcon = aggregateMeta.icon
+  const isProbing = aggregateStatus === "probing"
+  const lastProbeLabel = lastProbeAt ? formatProbeTime(lastProbeAt) : "检测中"
+
+  const runProbe = useCallback(() => {
+    setProbeRunId((value) => value + 1)
+  }, [])
+
   useEffect(() => {
     return () => {
       if (resetTimerRef.current) {
@@ -60,6 +194,49 @@ export function RpcEndpointsCard() {
       }
     }
   }, [])
+
+  useEffect(() => {
+    let active = true
+    const probe = probeRef.current
+
+    if (!probe) {
+      return
+    }
+
+    setProbeStates((current) => {
+      const next = { ...current }
+
+      endpoints.forEach(({ endpoint, protocol }) => {
+        next[endpoint] = {
+          ...createProbingState(endpoint, protocol),
+          checkedAt: current[endpoint]?.checkedAt ?? null,
+        }
+      })
+
+      return next
+    })
+
+    probe.probeMany(endpoints.map(({ endpoint }) => endpoint)).then((results) => {
+      if (!active) {
+        return
+      }
+
+      setProbeStates((current) => {
+        const next = { ...current }
+
+        results.forEach((result) => {
+          next[result.url] = createProbeState(result)
+        })
+
+        return next
+      })
+      setLastProbeAt(Date.now())
+    })
+
+    return () => {
+      active = false
+    }
+  }, [endpoints, probeRunId])
 
   useGSAP(
     () => {
@@ -181,7 +358,7 @@ export function RpcEndpointsCard() {
                 <RadioTower className="size-5" />
                 <span
                   data-status-dot
-                  className="absolute -right-1 -top-1 size-3 rounded-full bg-emerald-300"
+                  className={cn("absolute -right-1 -top-1 size-3 rounded-full", aggregateMeta.dotClassName)}
                 />
               </div>
               <div className="min-w-0">
@@ -189,35 +366,49 @@ export function RpcEndpointsCard() {
                   <CardTitle className="text-xl font-semibold text-white sm:text-2xl">
                     RPC 接入面板
                   </CardTitle>
-                  <Badge className="gap-1 border-emerald-300/25 bg-emerald-300/10 text-emerald-200" variant="outline">
-                    <Activity className="size-3" />
-                    Online
+                  <Badge className={cn("gap-1", aggregateMeta.badgeClassName)} variant="outline">
+                    <AggregateIcon className={cn("size-3", isProbing && "animate-spin")} />
+                    {aggregateMeta.label}
                   </Badge>
                 </div>
                 <CardDescription className="mt-1 text-slate-400">
-                  将下列 RPC 地址填入 EasyTier 配置，建立节点打洞通道。
+                  页面会直接发起 EasyTier WebSocket 握手，实时判断 RPC 入口是否可达。
                 </CardDescription>
               </div>
             </div>
 
             <CardAction>
-              <label className="flex items-center gap-2 rounded-lg border border-cyan-300/15 bg-slate-950/50 py-1.5 pl-1.5 pr-3 text-sm text-slate-300 shadow-[0_12px_30px_rgba(2,8,23,0.25)]">
-                <span
-                  className="pointer-events-none hidden size-10 overflow-hidden rounded-md border border-cyan-300/15 bg-cyan-300/10 sm:block"
-                  aria-hidden="true"
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  className="border-cyan-300/15 bg-cyan-300/10 text-cyan-100 hover:bg-cyan-300/15"
+                  title="重新探测"
+                  aria-label="重新探测 RPC 状态"
+                  disabled={isProbing}
+                  onClick={runProbe}
                 >
-                  <span className="flex size-full items-center justify-center text-cyan-100">
-                    <RadioTower className="size-4" />
+                  <RefreshCcw className={cn("size-3.5", isProbing && "animate-spin")} />
+                </Button>
+                <label className="flex items-center gap-2 rounded-lg border border-cyan-300/15 bg-slate-950/50 py-1.5 pl-1.5 pr-3 text-sm text-slate-300 shadow-[0_12px_30px_rgba(2,8,23,0.25)]">
+                  <span
+                    className="pointer-events-none hidden size-10 overflow-hidden rounded-md border border-cyan-300/15 bg-cyan-300/10 sm:block"
+                    aria-hidden="true"
+                  >
+                    <span className="flex size-full items-center justify-center text-cyan-100">
+                      <RadioTower className="size-4" />
+                    </span>
                   </span>
-                </span>
-                <span className="whitespace-nowrap">显示端口</span>
-                <Switch
-                  size="sm"
-                  checked={showPort}
-                  onCheckedChange={setShowPort}
-                  aria-label="显示端口"
-                />
-              </label>
+                  <span className="whitespace-nowrap">显示端口</span>
+                  <Switch
+                    size="sm"
+                    checked={showPort}
+                    onCheckedChange={setShowPort}
+                    aria-label="显示端口"
+                  />
+                </label>
+              </div>
             </CardAction>
           </CardHeader>
 
@@ -229,12 +420,20 @@ export function RpcEndpointsCard() {
                   <span className="size-2 rounded-full bg-amber-300" />
                   <span className="size-2 rounded-full bg-emerald-400" />
                 </div>
-                <span className="font-mono text-xs uppercase tracking-[0.12em] text-cyan-100/45">{rpcHost}</span>
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="hidden text-xs text-slate-500 sm:inline">上次 {lastProbeLabel}</span>
+                  <span className="font-mono text-xs uppercase tracking-[0.12em] text-cyan-100/45">{rpcHost}</span>
+                </div>
               </div>
 
               <div className="space-y-3 p-3 sm:p-4">
                 {endpoints.map(({ protocol, endpoint }) => {
                   const copied = copiedProtocol === protocol
+                  const probeState = probeStates[endpoint] ?? createProbingState(endpoint, protocol)
+                  const stateMeta = probeStatusMeta[probeState.status]
+                  const StateIcon = stateMeta.icon
+                  const latencyLabel =
+                    probeState.latencyMs === null ? "--" : `${probeState.latencyMs}ms`
 
                   return (
                     <div
@@ -257,17 +456,32 @@ export function RpcEndpointsCard() {
                             {endpoint}
                           </code>
                         </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon-sm"
-                          className="self-end border-cyan-300/15 bg-cyan-300/10 text-cyan-100 hover:bg-cyan-300/15 sm:self-auto"
-                          title={`复制 ${protocol} 地址`}
-                          aria-label={`复制 ${protocol} 地址`}
-                          onClick={() => copyEndpoint(endpoint, protocol)}
-                        >
-                          {copied ? <Check className="size-3.5 text-emerald-300" /> : <Copy className="size-3.5" />}
-                        </Button>
+                        <div className="flex shrink-0 items-center justify-end gap-2 self-end sm:self-auto">
+                          <Badge className={cn("h-6 gap-1", stateMeta.badgeClassName)} variant="outline">
+                            <StateIcon className={cn("size-3", probeState.status === "probing" && "animate-spin")} />
+                            {stateMeta.label}
+                          </Badge>
+                          <span className="w-14 text-right font-mono text-xs text-slate-400">{latencyLabel}</span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon-sm"
+                            className="border-cyan-300/15 bg-cyan-300/10 text-cyan-100 hover:bg-cyan-300/15"
+                            title={`复制 ${protocol} 地址`}
+                            aria-label={`复制 ${protocol} 地址`}
+                            onClick={() => copyEndpoint(endpoint, protocol)}
+                          >
+                            {copied ? <Check className="size-3.5 text-emerald-300" /> : <Copy className="size-3.5" />}
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                        <span className={cn("min-w-0", stateMeta.textClassName)}>{probeState.reason}</span>
+                        {probeState.checkedAt ? (
+                          <time className="text-slate-500" dateTime={new Date(probeState.checkedAt).toISOString()}>
+                            检测 {formatProbeTime(probeState.checkedAt)}
+                          </time>
+                        ) : null}
                       </div>
                     </div>
                   )
