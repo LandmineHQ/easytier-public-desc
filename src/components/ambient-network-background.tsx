@@ -20,7 +20,7 @@ export function AmbientNetworkBackground() {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
-      <div className="absolute inset-[-12%] opacity-[0.08] saturate-[0.85] [mask-image:radial-gradient(circle_at_center,black_34%,transparent_78%)] [&_svg]:!h-full [&_svg]:!w-full">
+      <div className="absolute inset-[-12%] opacity-[0.13] mix-blend-screen saturate-[1.25] [filter:hue-rotate(118deg)] [mask-image:radial-gradient(circle_at_center,black_24%,transparent_76%)] [&_svg]:!h-full [&_svg]:!w-full">
         <Lottie
           animationData={ambientNetworkAnimation}
           loop={!prefersReducedMotion}
