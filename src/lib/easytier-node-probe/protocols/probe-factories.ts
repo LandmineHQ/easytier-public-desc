@@ -1,4 +1,4 @@
-import { type EasyTierProbeProtocol } from "@/lib/easytier-ws-probe"
+import { type EasyTierProbeProtocol } from "@/lib/easytier-node-probe/probe-types"
 
 import {
   buildUnsupportedProtocolReason,

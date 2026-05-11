@@ -1,4 +1,4 @@
-import { type EasyTierWsProbeResult } from "@/lib/easytier-ws-probe"
+import { type EasyTierWsProbeResult } from "@/lib/easytier-node-probe/probe-types"
 
 import { getProtocolProbe } from "@/lib/easytier-node-probe/registry"
 import {

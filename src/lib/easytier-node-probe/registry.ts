@@ -18,9 +18,7 @@ import {
   wsProtocolProbe,
   wssProtocolProbe,
 } from "@/lib/easytier-node-probe/protocols/websocket-probes"
-import {
-  type EasyTierProbeProtocol,
-} from "@/lib/easytier-ws-probe"
+import { type EasyTierProbeProtocol } from "@/lib/easytier-node-probe/probe-types"
 
 import { type EasyTierNodeProtocolProbe } from "@/lib/easytier-node-probe/types"
 

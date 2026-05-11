@@ -3,7 +3,7 @@ import net from "node:net"
 import {
   buildEasyTierHandshakeFrame,
   parseEasyTierHandshakeResponse,
-} from "@/lib/easytier-ws-probe"
+} from "@/lib/easytier-node-probe/handshake"
 
 import {
   createErrorResult,

@@ -5,7 +5,7 @@ import dns from "node:dns/promises"
 import {
   buildEasyTierHandshakeFrame,
   parseEasyTierHandshakeResponse,
-} from "@/lib/easytier-ws-probe"
+} from "@/lib/easytier-node-probe/handshake"
 
 import {
   createErrorResult,

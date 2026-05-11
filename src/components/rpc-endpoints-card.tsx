@@ -39,7 +39,7 @@ import {
   type EasyTierProbeProtocol,
   type EasyTierWsProbeResult,
   type EasyTierWsProbeStatus,
-} from "@/lib/easytier-ws-probe"
+} from "@/lib/easytier-node-probe/probe-types"
 import { cn } from "@/lib/utils"
 
 gsap.registerPlugin(useGSAP)

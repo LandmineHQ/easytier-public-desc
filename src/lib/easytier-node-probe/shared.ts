@@ -2,7 +2,7 @@ import {
   easyTierProbeProtocols,
   type EasyTierProbeProtocol,
   type EasyTierWsProbeResult,
-} from "@/lib/easytier-ws-probe"
+} from "@/lib/easytier-node-probe/probe-types"
 
 export type ProbeResponse =
   | { ok: false; reason: string }

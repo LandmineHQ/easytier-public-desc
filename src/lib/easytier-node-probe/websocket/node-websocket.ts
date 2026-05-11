@@ -226,7 +226,7 @@ export class NodeEasyTierWebSocket {
         this.socket.end()
         return
       } else if (opcode === 0x9) {
-        this.writeFrame(0xA, payload)
+        this.writeFrame(0xa, payload)
       }
     }
   }

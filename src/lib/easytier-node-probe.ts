@@ -4,6 +4,10 @@ export {
   getEasyTierProbeProtocol,
   normalizeEasyTierProbeUrl,
 } from "@/lib/easytier-node-probe/shared"
+export {
+  buildEasyTierHandshakeFrame,
+  parseEasyTierHandshakeResponse,
+} from "@/lib/easytier-node-probe/handshake"
 export type {
   EasyTierNodeProbeContext,
   EasyTierNodeProbeOptions,

@@ -1,5 +1,5 @@
-import { EasyTierWsProbe } from "@/lib/easytier-ws-probe"
-import { NodeEasyTierWebSocket } from "@/lib/node-easytier-websocket"
+import { EasyTierWsProbe } from "@/lib/easytier-node-probe/websocket/browser-websocket-probe"
+import { NodeEasyTierWebSocket } from "@/lib/easytier-node-probe/websocket/node-websocket"
 
 import { createErrorResult } from "@/lib/easytier-node-probe/shared"
 import { type EasyTierNodeProtocolProbe } from "@/lib/easytier-node-probe/types"

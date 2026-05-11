@@ -1,7 +1,7 @@
 import type {
   EasyTierProbeProtocol,
   EasyTierWsProbeResult,
-} from "@/lib/easytier-ws-probe"
+} from "@/lib/easytier-node-probe/probe-types"
 
 export type EasyTierNodeProbeOptions = {
   allowedHost?: string

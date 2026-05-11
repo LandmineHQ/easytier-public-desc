@@ -5,7 +5,7 @@ import {
   getEasyTierProbeProtocol,
   probeEasyTierNodeEndpoint,
 } from "@/lib/easytier-node-probe"
-import { type EasyTierWsProbeResult } from "@/lib/easytier-ws-probe"
+import { type EasyTierWsProbeResult } from "@/lib/easytier-node-probe/probe-types"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
