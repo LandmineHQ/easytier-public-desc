@@ -20,13 +20,13 @@ export function AmbientNetworkBackground() {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
-      <div className="absolute left-1/2 top-1/2 h-[min(88vw,42rem)] w-[min(88vw,42rem)] -translate-x-1/2 -translate-y-1/2 opacity-[0.075] saturate-[0.85] [mask-image:radial-gradient(circle,black_38%,transparent_76%)]">
+      <div className="absolute inset-[-12%] opacity-[0.08] saturate-[0.85] [mask-image:radial-gradient(circle_at_center,black_34%,transparent_78%)] [&_svg]:!h-full [&_svg]:!w-full">
         <Lottie
           animationData={ambientNetworkAnimation}
           loop={!prefersReducedMotion}
           autoplay={!prefersReducedMotion}
           className="size-full"
-          rendererSettings={{ preserveAspectRatio: "xMidYMid meet" }}
+          rendererSettings={{ preserveAspectRatio: "xMidYMid slice" }}
         />
       </div>
     </div>
