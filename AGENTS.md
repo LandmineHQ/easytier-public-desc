@@ -45,7 +45,7 @@ If tests are added later, place them near the code they cover or under a clear `
 
 ## Commit & Pull Request Guidelines
 
-Git history currently only shows `initial commit`, so there is no established convention beyond concise messages. Use imperative, scoped commit messages, for example `Update RPC endpoint toggle`.
+Use Conventional Commits for all commit messages. Format messages as `<type>: <summary>`, for example `fix: correct endpoint port display`, `refactor: simplify homepage layout`, or `docs: update contributor guide`. Use `refactor`, not `refact`, for non-behavior-changing code restructuring.
 
 Pull requests should include a short description, testing results, and screenshots for visible UI changes. Link related issues when available, and call out any dependency, shadcn component, or configuration changes.
 
@@ -55,6 +55,6 @@ Do not commit secrets or environment-specific credentials. Keep public service d
 
 ## Agent-Specific Instructions
 
-After making any repository modification, create a Git commit automatically. Keep commits focused and use concise imperative messages, for example `Document agent auto-commit workflow`.
+After making any repository modification, create a Git commit automatically. Keep commits focused and use Conventional Commit messages, for example `docs: update agent workflow`.
 
 Before each commit, check whether `AGENTS.md` should be updated to reflect the change. Maintain this file when repository structure, commands, dependencies, coding workflow, testing expectations, or agent-specific rules change, and include that update in the relevant commit.
