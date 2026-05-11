@@ -48,6 +48,7 @@ const rpcEndpointConfigs = [
 ] as const
 const rpcHost = "rpc.landmine.top"
 const probeTimeoutMs = 4000
+const probeDebounceMs = 150
 
 type RpcProtocol = (typeof rpcEndpointConfigs)[number]["protocol"]
 type ProbeViewStatus = EasyTierWsProbeStatus | "probing"
@@ -64,8 +65,15 @@ type EndpointProbeState = {
 type EndpointProbeMap = Record<string, EndpointProbeState>
 type RpcEndpoint = {
   endpoint: string
+  probeKey: string
   protocol: RpcProtocol
 }
+type QueuedProbeResolver = (result: EasyTierWsProbeResult) => void
+
+const queuedProbeKeys = new Set<string>()
+const probeResolverQueues = new Map<string, Set<QueuedProbeResolver>>()
+const cachedProbeResults = new Map<string, EasyTierWsProbeResult>()
+let probeQueueTimer: ReturnType<typeof setTimeout> | null = null
 
 const probeStatusMeta: Record<
   ProbeViewStatus,
@@ -129,10 +137,10 @@ function createProbeState(result: EasyTierWsProbeResult): EndpointProbeState {
   }
 }
 
-function createProbeErrorState(endpoint: RpcEndpoint, reason: string): EasyTierWsProbeResult {
+function createProbeApiErrorResult(url: string, reason: string): EasyTierWsProbeResult {
   return {
-    url: endpoint.endpoint,
-    protocol: endpoint.protocol,
+    url,
+    protocol: url.startsWith("wss:") ? "wss" : "ws",
     status: "blocked",
     latencyMs: null,
     checkedAt: Date.now(),
@@ -140,7 +148,96 @@ function createProbeErrorState(endpoint: RpcEndpoint, reason: string): EasyTierW
   }
 }
 
-async function probeRpcEndpoints(endpoints: RpcEndpoint[]) {
+function getEndpointProbeKey(rawUrl: string) {
+  try {
+    return new URL(rawUrl).toString()
+  } catch {
+    return rawUrl
+  }
+}
+
+function createRpcEndpoint(protocol: RpcProtocol, port: string, showPort: boolean) {
+  const endpoint = `${protocol}://${rpcHost}${showPort ? `:${port}` : ""}/`
+
+  return {
+    endpoint,
+    probeKey: getEndpointProbeKey(endpoint),
+    protocol,
+  }
+}
+
+async function probeRpcEndpoints(endpoints: RpcEndpoint[], forceRefresh: boolean) {
+  return Promise.all(
+    endpoints.map((endpoint) =>
+      enqueueEndpointProbe(endpoint, forceRefresh).then((result) => ({
+        ...result,
+        protocol: endpoint.protocol,
+        url: endpoint.endpoint,
+      }))
+    )
+  )
+}
+
+function enqueueEndpointProbe(endpoint: RpcEndpoint, forceRefresh: boolean) {
+  const cachedResult = cachedProbeResults.get(endpoint.probeKey)
+
+  if (cachedResult && !forceRefresh && !probeResolverQueues.has(endpoint.probeKey)) {
+    return Promise.resolve(cachedResult)
+  }
+
+  return new Promise<EasyTierWsProbeResult>((resolve) => {
+    const existingQueue = probeResolverQueues.get(endpoint.probeKey)
+
+    if (existingQueue) {
+      existingQueue.add(resolve)
+      return
+    }
+
+    const queue = new Set<QueuedProbeResolver>()
+    queue.add(resolve)
+    probeResolverQueues.set(endpoint.probeKey, queue)
+    queuedProbeKeys.add(endpoint.probeKey)
+
+    if (probeQueueTimer) {
+      return
+    }
+
+    probeQueueTimer = setTimeout(() => {
+      flushProbeQueue()
+    }, probeDebounceMs)
+  })
+}
+
+async function flushProbeQueue() {
+  const urls = Array.from(queuedProbeKeys)
+
+  queuedProbeKeys.clear()
+  probeQueueTimer = null
+
+  if (urls.length === 0) {
+    return
+  }
+
+  const results = await requestProbeResults(urls)
+  const resultByProbeKey = new Map(
+    results.map((result) => [getEndpointProbeKey(result.url), result])
+  )
+
+  urls.forEach((url) => {
+    const result =
+      resultByProbeKey.get(url) ??
+      createProbeApiErrorResult(url, "本站 EasyTier 探测接口未返回该地址")
+    const queue = probeResolverQueues.get(url)
+
+    cachedProbeResults.set(url, result)
+    probeResolverQueues.delete(url)
+    queue?.forEach((resolve) => {
+      resolve(result)
+    })
+  })
+}
+
+async function requestProbeResults(urls: string[]) {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => {
     controller.abort()
@@ -153,7 +250,7 @@ async function probeRpcEndpoints(endpoints: RpcEndpoint[]) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        urls: endpoints.map(({ endpoint }) => endpoint),
+        urls,
         timeoutMs: probeTimeoutMs,
       }),
       cache: "no-store",
@@ -172,9 +269,7 @@ async function probeRpcEndpoints(endpoints: RpcEndpoint[]) {
 
     return data.results
   } catch {
-    return endpoints.map((endpoint) =>
-      createProbeErrorState(endpoint, "本站 EasyTier 探测接口不可用")
-    )
+    return urls.map((url) => createProbeApiErrorResult(url, "本站 EasyTier 探测接口不可用"))
   } finally {
     clearTimeout(timeoutId)
   }
@@ -218,15 +313,21 @@ export function RpcEndpointsCard() {
 
   const endpoints = useMemo(
     () =>
-      rpcEndpointConfigs.map(({ protocol, port }) => ({
-        protocol,
-        endpoint: `${protocol}://${rpcHost}${showPort ? `:${port}` : ""}/`,
-      })),
+      rpcEndpointConfigs.map(({ protocol, port }) =>
+        createRpcEndpoint(protocol, port, showPort)
+      ),
     [showPort]
   )
+  const probeEndpoints = useMemo(
+    () =>
+      rpcEndpointConfigs.map(({ protocol, port }) =>
+        createRpcEndpoint(protocol, port, false)
+      ),
+    []
+  )
 
-  const currentProbeStates = endpoints.map(({ endpoint, protocol }) => {
-    return probeStates[endpoint] ?? createProbingState(endpoint, protocol)
+  const currentProbeStates = endpoints.map(({ endpoint, probeKey, protocol }) => {
+    return probeStates[probeKey] ?? createProbingState(endpoint, protocol)
   })
   const aggregateStatus = getAggregateProbeStatus(currentProbeStates)
   const aggregateMeta = probeStatusMeta[aggregateStatus]
@@ -256,10 +357,10 @@ export function RpcEndpointsCard() {
       setProbeStates((current) => {
         const next = { ...current }
 
-        endpoints.forEach(({ endpoint, protocol }) => {
-          next[endpoint] = {
+        probeEndpoints.forEach(({ endpoint, probeKey, protocol }) => {
+          next[probeKey] = {
             ...createProbingState(endpoint, protocol),
-            checkedAt: current[endpoint]?.checkedAt ?? null,
+            checkedAt: current[probeKey]?.checkedAt ?? null,
           }
         })
 
@@ -267,7 +368,7 @@ export function RpcEndpointsCard() {
       })
     }, 0)
 
-    probeRpcEndpoints(endpoints).then((results) => {
+    probeRpcEndpoints(probeEndpoints, probeRunId > 0).then((results) => {
       if (!active) {
         return
       }
@@ -276,7 +377,7 @@ export function RpcEndpointsCard() {
         const next = { ...current }
 
         results.forEach((result) => {
-          next[result.url] = createProbeState(result)
+          next[getEndpointProbeKey(result.url)] = createProbeState(result)
         })
 
         return next
@@ -288,7 +389,7 @@ export function RpcEndpointsCard() {
       active = false
       clearTimeout(probingTimerId)
     }
-  }, [endpoints, probeRunId])
+  }, [probeEndpoints, probeRunId])
 
   useGSAP(
     () => {
@@ -424,7 +525,7 @@ export function RpcEndpointsCard() {
                   </Badge>
                 </div>
                 <CardDescription className="mt-1 text-slate-400">
-                  页面会请求本站探测端发送 EasyTier 二进制 HandShake，实时判断 RPC 入口是否可达。
+                  本站实时判断 RPC 入口是否可达。
                 </CardDescription>
               </div>
             </div>
@@ -479,9 +580,9 @@ export function RpcEndpointsCard() {
               </div>
 
               <div className="space-y-3 p-3 sm:p-4">
-                {endpoints.map(({ protocol, endpoint }) => {
+                {endpoints.map(({ protocol, endpoint, probeKey }) => {
                   const copied = copiedProtocol === protocol
-                  const probeState = probeStates[endpoint] ?? createProbingState(endpoint, protocol)
+                  const probeState = probeStates[probeKey] ?? createProbingState(endpoint, protocol)
                   const stateMeta = probeStatusMeta[probeState.status]
                   const StateIcon = stateMeta.icon
                   const latencyLabel =
