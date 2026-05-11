@@ -43,12 +43,14 @@ import { cn } from "@/lib/utils"
 
 gsap.registerPlugin(useGSAP)
 
-const rpcProtocols = ["ws", "wss"] as const
+const rpcEndpointConfigs = [
+  { protocol: "ws", port: "80" },
+  { protocol: "wss", port: "443" },
+] as const
 const rpcHost = "rpc.landmine.top"
-const rpcPort = "443"
 const probeTimeoutMs = 4000
 
-type RpcProtocol = (typeof rpcProtocols)[number]
+type RpcProtocol = (typeof rpcEndpointConfigs)[number]["protocol"]
 type ProbeViewStatus = EasyTierWsProbeStatus | "probing"
 
 type EndpointProbeState = {
@@ -167,9 +169,9 @@ export function RpcEndpointsCard() {
 
   const endpoints = useMemo(
     () =>
-      rpcProtocols.map((protocol) => ({
+      rpcEndpointConfigs.map(({ protocol, port }) => ({
         protocol,
-        endpoint: `${protocol}://${rpcHost}${showPort ? `:${rpcPort}` : ""}/`,
+        endpoint: `${protocol}://${rpcHost}${showPort ? `:${port}` : ""}/`,
       })),
     [showPort]
   )
