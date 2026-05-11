@@ -1,17 +1,14 @@
 "use client"
 
 import {
-  AlertTriangle,
   BookOpenText,
   ChevronDown,
   ExternalLink,
   Gamepad2,
   MonitorUp,
   Network,
-  ShieldAlert,
 } from "lucide-react"
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import {
@@ -61,19 +58,10 @@ export function ServiceDetailsDrawer() {
         <div className="mx-auto flex max-h-[76vh] w-full max-w-5xl flex-col overflow-y-auto px-4 pb-6 sm:px-6 lg:px-8">
           <DrawerHeader className="px-0 text-left">
             <DrawerTitle>使用提示</DrawerTitle>
-            <DrawerDescription>端口、使用场景、教程链接和风险提醒。</DrawerDescription>
+            <DrawerDescription>使用场景和教程链接。</DrawerDescription>
           </DrawerHeader>
 
           <div className="grid gap-4 pb-2">
-            <Alert className="border-amber-200 bg-amber-50 text-amber-950">
-              <AlertTriangle className="size-4" />
-              <AlertTitle>端口提醒</AlertTitle>
-              <AlertDescription className="text-amber-900">
-                注意端口是 <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">443</code>，不是默认的{" "}
-                <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">11013</code>。
-              </AlertDescription>
-            </Alert>
-
             <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
               <Card className="rounded-lg">
                 <CardHeader>
@@ -118,14 +106,6 @@ export function ServiceDetailsDrawer() {
                 </CardContent>
               </Card>
             </div>
-
-            <Alert variant="destructive" className="border-red-200 bg-red-50">
-              <ShieldAlert className="size-4" />
-              <AlertTitle>警告</AlertTitle>
-              <AlertDescription>
-                请不要将自己的国外机器加入到你自己的网络中，可能会导致国外 IP 被墙。除非你禁止了国外机器的中转能力。
-              </AlertDescription>
-            </Alert>
           </div>
         </div>
       </DrawerContent>

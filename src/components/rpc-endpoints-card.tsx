@@ -16,10 +16,6 @@ import {
   Check,
   Copy,
   RadioTower,
-  Route,
-  Server,
-  ShieldCheck,
-  Zap,
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -41,13 +37,6 @@ gsap.registerPlugin(useGSAP)
 const rpcProtocols = ["ws", "wss"]
 const rpcHost = "rpc.landmine.top"
 const rpcPort = "443"
-
-const serviceFacts = [
-  { label: "天翼云", icon: Server },
-  { label: "免费", icon: Zap },
-  { label: "仅打洞", icon: Route },
-  { label: "不中转", icon: ShieldCheck },
-]
 
 export function RpcEndpointsCard() {
   const [showPort, setShowPort] = useState(true)
@@ -299,18 +288,6 @@ export function RpcEndpointsCard() {
                   )
                 })}
               </div>
-            </div>
-
-            <div className="grid gap-2 sm:grid-cols-4">
-              {serviceFacts.map(({ label, icon: Icon }) => (
-                <div
-                  key={label}
-                  className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
-                >
-                  <Icon className="size-3.5 text-sky-600" />
-                  <span>{label}</span>
-                </div>
-              ))}
             </div>
           </CardContent>
         </Card>

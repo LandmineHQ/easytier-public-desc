@@ -1,5 +1,7 @@
 import { Cloud, RadioTower, ShieldCheck, Waypoints } from "lucide-react"
 
+import { AmbientNetworkBackground } from "@/components/ambient-network-background"
+import { HomepageNotices } from "@/components/homepage-notices"
 import { RpcEndpointsCard } from "@/components/rpc-endpoints-card"
 import { ServiceDetailsDrawer } from "@/components/service-details-drawer"
 import { Badge } from "@/components/ui/badge"
@@ -32,9 +34,10 @@ export default function Home() {
     <main className="min-h-screen overflow-hidden bg-[linear-gradient(180deg,#f8fafc_0%,#f5fff9_52%,#f7fbff_100%)] text-foreground">
       <section className="relative flex min-h-screen items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(15,23,42,0.055)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,23,42,0.055)_1px,transparent_1px)] bg-[size:46px_46px] [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_82%,transparent)]" />
+        <AmbientNetworkBackground />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent" />
 
-        <div className="relative flex w-full max-w-4xl flex-col items-center gap-7">
+        <div className="relative z-10 flex w-full max-w-4xl flex-col items-center gap-7">
           <div className="w-full text-center">
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-emerald-700">
               Public RPC Service
@@ -58,6 +61,8 @@ export default function Home() {
           </div>
 
           <RpcEndpointsCard />
+
+          <HomepageNotices />
 
           <ServiceDetailsDrawer />
         </div>
