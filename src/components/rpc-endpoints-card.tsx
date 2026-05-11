@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import {
+  type EasyTierProbeProtocol,
   type EasyTierWsProbeResult,
   type EasyTierWsProbeStatus,
 } from "@/lib/easytier-ws-probe"
@@ -55,7 +56,7 @@ type ProbeViewStatus = EasyTierWsProbeStatus | "probing"
 
 type EndpointProbeState = {
   url: string
-  protocol: RpcProtocol
+  protocol: EasyTierProbeProtocol
   status: ProbeViewStatus
   latencyMs: number | null
   checkedAt: number | null
@@ -150,14 +151,23 @@ function createProbeApiErrorResult(url: string, reason: string): EasyTierWsProbe
 
 function getEndpointProbeKey(rawUrl: string) {
   try {
-    return new URL(rawUrl).toString()
+    const url = new URL(rawUrl)
+    const protocol = url.protocol.slice(0, -1) as RpcProtocol
+    const config = rpcEndpointConfigs.find((item) => item.protocol === protocol)
+
+    if (config?.port && url.port === config.port) {
+      url.port = ""
+    }
+
+    return url.toString()
   } catch {
     return rawUrl
   }
 }
 
-function createRpcEndpoint(protocol: RpcProtocol, port: string, showPort: boolean) {
-  const endpoint = `${protocol}://${rpcHost}${showPort ? `:${port}` : ""}/`
+function createRpcEndpoint(protocol: RpcProtocol, port: string | undefined, showPort: boolean) {
+  const shouldShowPort = Boolean(port && showPort)
+  const endpoint = `${protocol}://${rpcHost}${shouldShowPort ? `:${port}` : ""}/`
 
   return {
     endpoint,

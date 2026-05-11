@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server"
 
 import {
-  EasyTierWsProbe,
-  type EasyTierWsProbeResult,
-} from "@/lib/easytier-ws-probe"
-import { NodeEasyTierWebSocket } from "@/lib/node-easytier-websocket"
+  getEasyTierDefaultPort,
+  getEasyTierProbeProtocol,
+  probeEasyTierNodeEndpoint,
+} from "@/lib/easytier-node-probe"
+import { type EasyTierWsProbeResult } from "@/lib/easytier-ws-probe"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -12,7 +13,7 @@ export const runtime = "nodejs"
 const rpcHost = "rpc.landmine.top"
 const defaultTimeoutMs = 4000
 const maxTimeoutMs = 10000
-const maxProbeCount = 4
+const maxProbeCount = 16
 
 type ProbeRequestBody = {
   urls?: unknown
@@ -33,10 +34,6 @@ export async function POST(request: Request) {
     : []
   const timeoutMs = normalizeTimeout(body.timeoutMs)
   const checkedAt = Date.now()
-  const probe = new EasyTierWsProbe({
-    timeoutMs,
-    websocket: NodeEasyTierWebSocket as unknown as typeof WebSocket,
-  })
 
   const results = await Promise.all(
     urls.map((url) => {
@@ -44,7 +41,7 @@ export async function POST(request: Request) {
         return createBlockedResult(url, checkedAt)
       }
 
-      return probe.probe(url, { timeoutMs })
+      return probeEasyTierNodeEndpoint(url, { allowedHost: rpcHost, timeoutMs })
     })
   )
 
@@ -62,29 +59,33 @@ function normalizeTimeout(timeoutMs: unknown) {
 function isAllowedEndpoint(rawUrl: string) {
   try {
     const url = new URL(rawUrl)
+    const protocol = getEasyTierProbeProtocol(rawUrl)
 
-    if (url.hostname !== rpcHost || url.pathname !== "/" || url.search || url.hash) {
+    if (!protocol || url.hostname !== rpcHost || url.pathname !== "/" || url.search || url.hash) {
       return false
     }
 
-    const port = url.port || (url.protocol === "wss:" ? "443" : "80")
+    const defaultPort = getEasyTierDefaultPort(protocol)
 
-    return (
-      (url.protocol === "ws:" && port === "80") ||
-      (url.protocol === "wss:" && port === "443")
-    )
+    if (!defaultPort) {
+      return !url.port
+    }
+
+    return !url.port || Number(url.port) === defaultPort
   } catch {
     return false
   }
 }
 
 function createBlockedResult(url: string, checkedAt: number): EasyTierWsProbeResult {
+  const protocol = getEasyTierProbeProtocol(url) ?? "tcp"
+
   return {
     url,
-    protocol: url.startsWith("wss:") ? "wss" : "ws",
+    protocol,
     status: "blocked",
     latencyMs: null,
     checkedAt,
-    reason: "仅允许探测公开 RPC 的 ws:80 / wss:443 入口",
+    reason: "仅允许探测公开 RPC 的 EasyTier 协议入口",
   }
 }
