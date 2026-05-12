@@ -63,7 +63,7 @@ export function CustomProbeCard() {
     setIsCustomProbing(true)
     setCustomProbeState(createProbingState(nextUrl, getProbeProtocol(nextUrl)))
 
-    const [result] = await requestProbeResults([nextUrl], { allowArbitrary: true })
+    const [result] = await requestProbeResults([nextUrl])
 
     setCustomProbeState(
       createProbeState(

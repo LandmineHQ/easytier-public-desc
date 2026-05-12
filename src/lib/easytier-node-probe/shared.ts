@@ -186,14 +186,6 @@ export function getUrlPort(url: URL, protocol: EasyTierProbeProtocol) {
   return url.port ? Number(url.port) : defaultPort
 }
 
-export function isAllowedHost(rawUrl: string, allowedHost: string) {
-  try {
-    return new URL(rawUrl).hostname === allowedHost
-  } catch {
-    return false
-  }
-}
-
 export function parseRedirectConnectorUrls(rawUrl: string, location: string) {
   const redirectUrl = new URL(location, rawUrl)
 

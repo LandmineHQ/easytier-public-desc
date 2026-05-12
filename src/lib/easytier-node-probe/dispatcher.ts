@@ -5,7 +5,6 @@ import {
   createErrorResult,
   createResult,
   getEasyTierProbeProtocol,
-  isAllowedHost,
 } from "@/lib/easytier-node-probe/shared"
 import {
   type EasyTierNodeProbeContext,
@@ -22,17 +21,6 @@ export async function probeEasyTierNodeEndpoint(
 
   if (!protocol) {
     return createResult(rawUrl, "tcp", "blocked", null, checkedAt, "EasyTier 协议不支持")
-  }
-
-  if (options.allowedHost && !isAllowedHost(rawUrl, options.allowedHost)) {
-    return createResult(
-      rawUrl,
-      protocol,
-      "blocked",
-      null,
-      checkedAt,
-      "探测地址不在允许范围内"
-    )
   }
 
   const probe = getProtocolProbe(protocol)

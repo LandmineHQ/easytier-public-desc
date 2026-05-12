@@ -4,7 +4,6 @@ import type {
 } from "@/lib/easytier-node-probe/probe-types"
 
 export type EasyTierNodeProbeOptions = {
-  allowedHost?: string
   depth?: number
   timeoutMs: number
 }

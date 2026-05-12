@@ -21,10 +21,6 @@ import {
 
 const probeTimeoutMs = 4000
 
-type ProbeRequestOptions = {
-  allowArbitrary?: boolean
-}
-
 export type ProbeViewStatus = EasyTierWsProbeStatus | "probing"
 
 export type EndpointProbeState = {
@@ -128,10 +124,7 @@ export function getEndpointProbeKey(rawUrl: string) {
   return normalizeEasyTierProbeUrl(rawUrl)
 }
 
-export async function requestProbeResults(
-  urls: string[],
-  options: ProbeRequestOptions = {}
-) {
+export async function requestProbeResults(urls: string[]) {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => {
     controller.abort()
@@ -144,7 +137,6 @@ export async function requestProbeResults(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        allowArbitrary: options.allowArbitrary === true,
         urls,
         timeoutMs: probeTimeoutMs,
       }),
