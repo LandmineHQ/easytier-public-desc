@@ -14,6 +14,7 @@ import {
   type EasyTierWsProbeResult,
   type EasyTierWsProbeStatus,
 } from "@/lib/easytier-node-probe/probe-types"
+import { getProbeStartReason } from "@/lib/easytier-node-probe/shared"
 
 const probeTimeoutMs = 4000
 
@@ -82,7 +83,7 @@ export function createProbingState(
     status: "probing",
     latencyMs: null,
     checkedAt: null,
-    reason: "正在发送 EasyTier 二进制 HandShake",
+    reason: getProbeStartReason(protocol),
   }
 }
 

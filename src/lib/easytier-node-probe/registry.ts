@@ -8,7 +8,6 @@ import {
   wgProtocolProbe,
 } from "@/lib/easytier-node-probe/protocols/unsupported-probes"
 import {
-  srcProtocolProbe,
   srvProtocolProbe,
   txtProtocolProbe,
 } from "@/lib/easytier-node-probe/protocols/dns-connector-probes"
@@ -34,7 +33,6 @@ const protocolProbes: EasyTierNodeProtocolProbe[] = [
   httpsProtocolProbe,
   txtProtocolProbe,
   srvProtocolProbe,
-  srcProtocolProbe,
 ]
 
 const protocolProbeMap = new Map<EasyTierProbeProtocol, EasyTierNodeProtocolProbe>(

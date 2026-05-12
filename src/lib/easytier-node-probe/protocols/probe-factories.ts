@@ -69,7 +69,12 @@ export function createConnectorProtocolProbe(
           )
         }
 
-        for (const candidate of candidates.slice(0, maxConnectorCandidates)) {
+        const limitedCandidates = candidates.slice(0, maxConnectorCandidates)
+        let checkedCandidates = 0
+        let blockedCandidates = 0
+        let firstFailureReason: string | null = null
+
+        for (const candidate of limitedCandidates) {
           const result = await context.probeRecursive(candidate, {
             depth: (context.options.depth ?? 0) + 1,
           })
@@ -84,15 +89,23 @@ export function createConnectorProtocolProbe(
               `${protocol} 解析到 ${candidate}，${result.reason}`
             )
           }
+
+          checkedCandidates += 1
+          blockedCandidates += result.status === "blocked" ? 1 : 0
+          firstFailureReason ??= `${candidate}: ${result.reason}`
         }
+
+        const blockedOnly = checkedCandidates > 0 && blockedCandidates === checkedCandidates
 
         return createResult(
           rawUrl,
           protocol,
-          "offline",
+          blockedOnly ? "blocked" : "offline",
           Math.round(performance.now() - startedAt),
           checkedAt,
-          `${protocol} 已解析但候选地址未完成 EasyTier HandShake`
+          `${protocol} 已解析但候选地址未完成 EasyTier HandShake${
+            firstFailureReason ? `，${firstFailureReason}` : ""
+          }`
         )
       } catch (error) {
         return createErrorResult(rawUrl, protocol, checkedAt, startedAt, error)

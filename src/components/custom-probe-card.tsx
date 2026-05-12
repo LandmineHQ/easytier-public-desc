@@ -29,13 +29,15 @@ import { cn } from "@/lib/utils"
 const customProbeProtocols = [
   "tcp://",
   "udp://",
+  "wg://",
   "ws://",
   "wss://",
+  "quic://",
+  "faketcp://",
   "http://",
   "https://",
   "txt://",
   "srv://",
-  "src://",
 ] as const
 
 export function CustomProbeCard() {
@@ -116,7 +118,7 @@ export function CustomProbeCard() {
                 ) : null}
               </div>
               <CardDescription className="mt-1 text-slate-400">
-                输入任意 EasyTier 地址，直接发起二进制 HandShake 检测。
+                输入任意 EasyTier 地址，连接器地址会先解析为真实入口。
               </CardDescription>
             </div>
           </div>
@@ -155,7 +157,7 @@ export function CustomProbeCard() {
               </Button>
             </div>
             <p className="text-xs leading-5 text-slate-400">
-              输入框可提示协议前缀，地址需带完整协议头。
+              listener 协议会直接探测，http/https/txt/srv 会先解析到 EasyTier 地址。
             </p>
           </div>
 

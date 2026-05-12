@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import {
   getEasyTierDefaultPort,
   getEasyTierProbeProtocol,
+  isDirectProbeProtocol,
   probeEasyTierNodeEndpoint,
 } from "@/lib/easytier-node-probe"
 import { type EasyTierWsProbeResult } from "@/lib/easytier-node-probe/probe-types"
@@ -75,6 +76,10 @@ function isAllowedEndpoint(rawUrl: string) {
     const protocol = getEasyTierProbeProtocol(rawUrl)
 
     if (!protocol || url.hostname !== rpcHost || url.pathname !== "/" || url.search || url.hash) {
+      return false
+    }
+
+    if (!isDirectProbeProtocol(protocol)) {
       return false
     }
 

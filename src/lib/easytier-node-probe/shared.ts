@@ -1,5 +1,11 @@
 import {
+  easyTierConnectorProtocols,
+  easyTierDirectProbeProtocols,
+  easyTierListenerProtocols,
   easyTierProbeProtocols,
+  type EasyTierConnectorProtocol,
+  type EasyTierDirectProbeProtocol,
+  type EasyTierListenerProtocol,
   type EasyTierProbeProtocol,
   type EasyTierWsProbeResult,
 } from "@/lib/easytier-node-probe/probe-types"
@@ -20,19 +26,9 @@ const defaultPorts: Partial<Record<EasyTierProbeProtocol, number>> = {
   https: 443,
 }
 
-const directProbeProtocols = ["tcp", "udp", "ws", "wss"] as const
-
 export const connectorProbeDepth = 2
 export const maxConnectorCandidates = 6
-export const dnsSrvProtocols = [
-  "tcp",
-  "udp",
-  "wg",
-  "quic",
-  "ws",
-  "wss",
-  "faketcp",
-] as const
+export const dnsSrvProtocols = easyTierListenerProtocols
 
 export function getEasyTierProbeProtocol(rawUrl: string) {
   try {
@@ -49,6 +45,36 @@ export function getEasyTierProbeProtocol(rawUrl: string) {
 
 export function getEasyTierDefaultPort(protocol: EasyTierProbeProtocol) {
   return defaultPorts[protocol]
+}
+
+export function isListenerProbeProtocol(
+  protocol: EasyTierProbeProtocol
+): protocol is EasyTierListenerProtocol {
+  return easyTierListenerProtocols.includes(protocol as EasyTierListenerProtocol)
+}
+
+export function isConnectorProbeProtocol(
+  protocol: EasyTierProbeProtocol
+): protocol is EasyTierConnectorProtocol {
+  return easyTierConnectorProtocols.includes(protocol as EasyTierConnectorProtocol)
+}
+
+export function isDirectProbeProtocol(
+  protocol: EasyTierProbeProtocol
+): protocol is EasyTierDirectProbeProtocol {
+  return easyTierDirectProbeProtocols.includes(protocol as EasyTierDirectProbeProtocol)
+}
+
+export function getProbeStartReason(protocol: EasyTierProbeProtocol) {
+  if (isConnectorProbeProtocol(protocol)) {
+    return "正在解析 EasyTier 连接器地址"
+  }
+
+  if (!isDirectProbeProtocol(protocol)) {
+    return "已识别 EasyTier listener 协议，当前探测端暂未实现底层握手"
+  }
+
+  return "正在发送 EasyTier 二进制 HandShake"
 }
 
 export function normalizeEasyTierProbeUrl(rawUrl: string) {
@@ -172,9 +198,7 @@ export function parseConnectorUrls(input: string) {
 }
 
 export function isSupportedProbeUrl(rawUrl: string) {
-  return directProbeProtocols.includes(
-    getEasyTierProbeProtocol(rawUrl) as (typeof directProbeProtocols)[number]
-  )
+  return getEasyTierProbeProtocol(rawUrl) !== null
 }
 
 export function buildUnsupportedProtocolReason(protocol: EasyTierProbeProtocol) {

@@ -43,7 +43,3 @@ export const srvProtocolProbe = createConnectorProtocolProbe(
   "srv",
   resolveSrvConnectorUrls
 )
-export const srcProtocolProbe = createConnectorProtocolProbe(
-  "src",
-  resolveSrvConnectorUrls
-)
