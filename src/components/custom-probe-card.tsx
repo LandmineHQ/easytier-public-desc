@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useRef, useState } from "react"
+import { type FormEvent, useCallback, useRef, useState } from "react"
 import { Activity, Check, Copy, LoaderCircle } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -13,6 +13,14 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import {
   createProbeApiErrorResult,
   createProbeState,
@@ -53,6 +61,10 @@ export function CustomProbeCard() {
   const CustomProbeIcon = customProbeMeta?.icon ?? Activity
 
   const runCustomProbe = useCallback(async () => {
+    if (isCustomProbing) {
+      return
+    }
+
     const nextUrl = normalizeEasyTierProbeUrl(customProbeUrl.trim())
 
     if (!nextUrl) {
@@ -71,7 +83,12 @@ export function CustomProbeCard() {
       )
     )
     setIsCustomProbing(false)
-  }, [customProbeUrl])
+  }, [customProbeUrl, isCustomProbing])
+
+  function handleCustomProbeSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void runCustomProbe()
+  }
 
   async function copyEndpoint(endpoint: string, targetKey = endpoint) {
     try {
@@ -126,41 +143,62 @@ export function CustomProbeCard() {
         </CardHeader>
 
         <CardContent className="relative space-y-4 p-5 pt-0 sm:p-6 sm:pt-0">
-          <div className="space-y-3">
-            <div className="flex flex-col gap-3 lg:flex-row">
-              <Input
-                value={customProbeUrl}
-                onChange={(event) => setCustomProbeUrl(event.target.value)}
-                list="custom-probe-protocols"
-                placeholder="先输入协议头，例如 tcp://demo.example.com:11010/"
-                className="h-11 rounded-lg border-cyan-300/15 bg-slate-950/80 font-mono text-sm text-slate-100 placeholder:text-slate-500 focus-visible:border-cyan-300/35 focus-visible:ring-cyan-300/15"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-              />
+          <form className="space-y-3" onSubmit={handleCustomProbeSubmit}>
+            <div className="overflow-hidden rounded-lg border border-cyan-300/15 bg-[#020817]/92 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+              <Table className="min-w-[520px]">
+                <TableHeader>
+                  <TableRow className="border-cyan-300/15 hover:bg-transparent">
+                    <TableHead className="h-9 px-3 text-xs font-medium text-slate-400">
+                      探测地址
+                    </TableHead>
+                    <TableHead className="h-9 w-36 px-3 text-right text-xs font-medium text-slate-400">
+                      操作
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow className="border-cyan-300/10 hover:bg-cyan-300/[0.03]">
+                    <TableCell className="px-3 py-3">
+                      <Input
+                        value={customProbeUrl}
+                        onChange={(event) => setCustomProbeUrl(event.target.value)}
+                        list="custom-probe-protocols"
+                        placeholder="先输入协议头，例如 tcp://demo.example.com:11010/"
+                        className="h-10 rounded-lg border-cyan-300/15 bg-slate-950/80 font-mono text-sm text-slate-100 placeholder:text-slate-500 focus-visible:border-cyan-300/35 focus-visible:ring-cyan-300/15"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                      />
+                    </TableCell>
+                    <TableCell className="w-36 px-3 py-3 text-right">
+                      <Button
+                        type="submit"
+                        className="h-10 w-full bg-cyan-300/14 text-cyan-100 hover:bg-cyan-300/18"
+                        disabled={isCustomProbing || !customProbeUrl.trim()}
+                      >
+                        {isCustomProbing ? (
+                          <LoaderCircle className="size-4 animate-spin" />
+                        ) : (
+                          <Activity className="size-4" />
+                        )}
+                        {isCustomProbing ? "检测中" : "检测地址"}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+            <div>
               <datalist id="custom-probe-protocols">
                 {customProbeProtocols.map((protocol) => (
                   <option key={protocol} value={protocol} />
                 ))}
               </datalist>
-              <Button
-                type="button"
-                className="h-11 shrink-0 bg-cyan-300/14 text-cyan-100 hover:bg-cyan-300/18 lg:min-w-32"
-                disabled={isCustomProbing || !customProbeUrl.trim()}
-                onClick={runCustomProbe}
-              >
-                {isCustomProbing ? (
-                  <LoaderCircle className="size-4 animate-spin" />
-                ) : (
-                  <Activity className="size-4" />
-                )}
-                {isCustomProbing ? "检测中" : "检测地址"}
-              </Button>
             </div>
             <p className="text-xs leading-5 text-slate-400">
               listener 协议会直接探测，http/https/txt/srv 会先解析到 EasyTier 地址。
             </p>
-          </div>
+          </form>
 
           {customProbeState ? (
             <div className="rounded-lg border border-cyan-300/15 bg-[#020817]/92 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
