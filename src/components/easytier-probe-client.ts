@@ -14,7 +14,10 @@ import {
   type EasyTierWsProbeResult,
   type EasyTierWsProbeStatus,
 } from "@/lib/easytier-node-probe/probe-types"
-import { getProbeStartReason } from "@/lib/easytier-node-probe/shared"
+import {
+  getProbeStartReason,
+  normalizeEasyTierProbeUrl,
+} from "@/lib/easytier-node-probe/shared"
 
 const probeTimeoutMs = 4000
 
@@ -122,21 +125,7 @@ export function createProbeApiErrorResult(url: string, reason: string): EasyTier
 }
 
 export function getEndpointProbeKey(rawUrl: string) {
-  try {
-    const url = new URL(rawUrl)
-    const protocol = url.protocol.slice(0, -1)
-
-    if (
-      (protocol === "ws" && url.port === "80") ||
-      (protocol === "wss" && url.port === "443")
-    ) {
-      url.port = ""
-    }
-
-    return url.toString()
-  } catch {
-    return rawUrl
-  }
+  return normalizeEasyTierProbeUrl(rawUrl)
 }
 
 export async function requestProbeResults(

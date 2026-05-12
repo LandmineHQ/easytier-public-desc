@@ -39,7 +39,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Switch } from "@/components/ui/switch"
 import { type EasyTierWsProbeResult } from "@/lib/easytier-node-probe/probe-types"
 import { cn } from "@/lib/utils"
 
@@ -83,13 +82,12 @@ function getStagePointerRatio(stage: HTMLDivElement, event: globalThis.PointerEv
   }
 }
 
-function createRpcEndpoint(protocol: RpcProtocol, port: string | undefined, showPort: boolean) {
-  const shouldShowPort = Boolean(port && showPort)
-  const endpoint = `${protocol}://${rpcHost}${shouldShowPort ? `:${port}` : ""}/`
+function createRpcEndpoint(protocol: RpcProtocol, port: string) {
+  const endpoint = `${protocol}://${rpcHost}:${port}/`
 
   return {
     endpoint,
-    probeKey: getEndpointProbeKey(endpoint),
+    probeKey: endpoint,
     protocol,
   }
 }
@@ -166,7 +164,6 @@ async function flushProbeQueue() {
 }
 
 export function RpcEndpointsCard() {
-  const [showPort, setShowPort] = useState(true)
   const [copiedTarget, setCopiedTarget] = useState<string | null>(null)
   const [probeStates, setProbeStates] = useState<EndpointProbeMap>({})
   const [probeRunId, setProbeRunId] = useState(0)
@@ -177,19 +174,10 @@ export function RpcEndpointsCard() {
   const reducedMotionRef = useRef(false)
 
   const endpoints = useMemo(
-    () =>
-      rpcEndpointConfigs.map(({ protocol, port }) =>
-        createRpcEndpoint(protocol, port, showPort)
-      ),
-    [showPort]
-  )
-  const probeEndpoints = useMemo(
-    () =>
-      rpcEndpointConfigs.map(({ protocol, port }) =>
-        createRpcEndpoint(protocol, port, false)
-      ),
+    () => rpcEndpointConfigs.map(({ protocol, port }) => createRpcEndpoint(protocol, port)),
     []
   )
+  const probeEndpoints = endpoints
 
   const currentProbeStates = endpoints.map(({ endpoint, probeKey, protocol }) => {
     return probeStates[probeKey] ?? createProbingState(endpoint, protocol)
@@ -436,23 +424,6 @@ export function RpcEndpointsCard() {
                       >
                         <RefreshCcw className={cn("size-3.5", isProbing && "animate-spin")} />
                       </Button>
-                      <label className="flex items-center gap-2 rounded-lg border border-cyan-300/15 bg-slate-950/50 py-1.5 pl-1.5 pr-3 text-sm text-slate-300 shadow-[0_12px_30px_rgba(2,8,23,0.25)]">
-                        <span
-                          className="pointer-events-none hidden size-10 overflow-hidden rounded-md border border-cyan-300/15 bg-cyan-300/10 sm:block"
-                          aria-hidden="true"
-                        >
-                          <span className="flex size-full items-center justify-center text-cyan-100">
-                            <RadioTower className="size-4" />
-                          </span>
-                        </span>
-                        <span className="whitespace-nowrap">显示端口</span>
-                        <Switch
-                          size="sm"
-                          checked={showPort}
-                          onCheckedChange={setShowPort}
-                          aria-label="显示端口"
-                        />
-                      </label>
                     </div>
                   </CardAction>
                 </CardHeader>

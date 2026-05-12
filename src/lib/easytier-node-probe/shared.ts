@@ -18,8 +18,8 @@ const defaultPorts: Partial<Record<EasyTierProbeProtocol, number>> = {
   tcp: 11010,
   udp: 11010,
   wg: 11011,
-  ws: 80,
-  wss: 443,
+  ws: 11011,
+  wss: 11012,
   quic: 11012,
   faketcp: 11013,
   http: 80,
@@ -77,9 +77,35 @@ export function getProbeStartReason(protocol: EasyTierProbeProtocol) {
   return "正在发送 EasyTier 二进制 HandShake"
 }
 
+export function getExplicitUrlPort(rawUrl: string) {
+  const authority = rawUrl
+    .trim()
+    .match(
+      /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/?#]*@)?(\[[^\]]+\]|[^:/?#]+)(?::(\d+))?(?=[/?#]|$)/i
+    )
+
+  return authority?.[2] ?? null
+}
+
 export function normalizeEasyTierProbeUrl(rawUrl: string) {
+  const trimmedUrl = rawUrl.trim()
+
   try {
-    return new URL(rawUrl).toString()
+    const explicitPort = getExplicitUrlPort(trimmedUrl)
+
+    if (explicitPort) {
+      return trimmedUrl
+    }
+
+    const url = new URL(trimmedUrl)
+    const protocol = getEasyTierProbeProtocol(trimmedUrl)
+    const defaultPort = protocol ? getEasyTierDefaultPort(protocol) : undefined
+
+    if (defaultPort && !url.port) {
+      url.port = String(defaultPort)
+    }
+
+    return url.toString()
   } catch {
     return rawUrl
   }

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server"
 
 import {
-  getEasyTierDefaultPort,
   getEasyTierProbeProtocol,
+  getExplicitUrlPort,
   isDirectProbeProtocol,
+  normalizeEasyTierProbeUrl,
   probeEasyTierNodeEndpoint,
 } from "@/lib/easytier-node-probe"
 import { type EasyTierWsProbeResult } from "@/lib/easytier-node-probe/probe-types"
@@ -15,6 +16,10 @@ const rpcHost = "rpc.landmine.top"
 const defaultTimeoutMs = 4000
 const maxTimeoutMs = 10000
 const maxProbeCount = 16
+const rpcEndpointPorts = {
+  ws: "80",
+  wss: "443",
+} as const
 
 type ProbeRequestBody = {
   allowArbitrary?: unknown
@@ -40,11 +45,14 @@ export async function POST(request: Request) {
 
   const results = await Promise.all(
     urls.map((url) => {
-      const allowed = allowArbitrary ? isSupportedCustomEndpoint(url) : isAllowedEndpoint(url)
+      const normalizedUrl = allowArbitrary ? normalizeEasyTierProbeUrl(url) : url.trim()
+      const allowed = allowArbitrary
+        ? isSupportedCustomEndpoint(normalizedUrl)
+        : isAllowedEndpoint(normalizedUrl)
 
       if (!allowed) {
         return createBlockedResult(
-          url,
+          normalizedUrl,
           checkedAt,
           allowArbitrary
             ? "请输入完整的 EasyTier 协议地址"
@@ -52,7 +60,7 @@ export async function POST(request: Request) {
         )
       }
 
-      return probeEasyTierNodeEndpoint(url, {
+      return probeEasyTierNodeEndpoint(normalizedUrl, {
         allowedHost: allowArbitrary ? undefined : rpcHost,
         timeoutMs,
       })
@@ -83,13 +91,13 @@ function isAllowedEndpoint(rawUrl: string) {
       return false
     }
 
-    const defaultPort = getEasyTierDefaultPort(protocol)
+    const configuredPort = rpcEndpointPorts[protocol as keyof typeof rpcEndpointPorts]
 
-    if (!defaultPort) {
-      return !url.port
+    if (!configuredPort) {
+      return false
     }
 
-    return !url.port || Number(url.port) === defaultPort
+    return getExplicitUrlPort(rawUrl) === configuredPort
   } catch {
     return false
   }

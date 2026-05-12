@@ -2,6 +2,7 @@ export { probeEasyTierNodeEndpoint } from "@/lib/easytier-node-probe/dispatcher"
 export {
   getEasyTierDefaultPort,
   getEasyTierProbeProtocol,
+  getExplicitUrlPort,
   getProbeStartReason,
   isConnectorProbeProtocol,
   isDirectProbeProtocol,

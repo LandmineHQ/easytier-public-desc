@@ -24,6 +24,7 @@ import {
   requestProbeResults,
   type EndpointProbeState,
 } from "@/components/easytier-probe-client"
+import { normalizeEasyTierProbeUrl } from "@/lib/easytier-node-probe/shared"
 import { cn } from "@/lib/utils"
 
 const customProbeProtocols = [
@@ -52,7 +53,7 @@ export function CustomProbeCard() {
   const CustomProbeIcon = customProbeMeta?.icon ?? Activity
 
   const runCustomProbe = useCallback(async () => {
-    const nextUrl = customProbeUrl.trim()
+    const nextUrl = normalizeEasyTierProbeUrl(customProbeUrl.trim())
 
     if (!nextUrl) {
       return
