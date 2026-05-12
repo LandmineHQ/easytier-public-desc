@@ -15,6 +15,7 @@ import { type EasyTierNodeProtocolProbe } from "@/lib/easytier-node-probe/types"
 
 export const tcpProtocolProbe: EasyTierNodeProtocolProbe = {
   protocol: "tcp",
+  kind: "direct",
   async probe(rawUrl, context) {
     const checkedAt = Date.now()
     const startedAt = performance.now()

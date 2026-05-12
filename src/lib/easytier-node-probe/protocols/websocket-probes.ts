@@ -9,6 +9,7 @@ function createWebSocketProtocolProbe(
 ): EasyTierNodeProtocolProbe {
   return {
     protocol,
+    kind: "direct",
     async probe(rawUrl, context) {
       const checkedAt = Date.now()
       const startedAt = performance.now()

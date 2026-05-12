@@ -10,6 +10,7 @@ import {
 
 import {
   easyTierProbeProtocols,
+  type EasyTierProbeSnapshot,
   type EasyTierProbeProtocol,
   type EasyTierWsProbeResult,
   type EasyTierWsProbeStatus,
@@ -124,7 +125,7 @@ export function getEndpointProbeKey(rawUrl: string) {
   return normalizeEasyTierProbeUrl(rawUrl)
 }
 
-export async function requestProbeResults(urls: string[]) {
+export async function requestRpcProbeSnapshot() {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => {
     controller.abort()
@@ -132,14 +133,7 @@ export async function requestProbeResults(urls: string[]) {
 
   try {
     const response = await fetch("/api/easytier-probe", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        urls,
-        timeoutMs: probeTimeoutMs,
-      }),
+      method: "GET",
       cache: "no-store",
       signal: controller.signal,
     })
@@ -148,17 +142,37 @@ export async function requestProbeResults(urls: string[]) {
       throw new Error("probe api failed")
     }
 
-    const data = (await response.json()) as { results?: EasyTierWsProbeResult[] }
+    const data = (await response.json()) as EasyTierProbeSnapshot
 
-    if (!Array.isArray(data.results)) {
+    if (!Array.isArray(data.endpoints) || !data.service?.host) {
       throw new Error("probe api returned invalid payload")
     }
 
-    return data.results
+    return data
   } catch {
-    return urls.map((url) => createProbeApiErrorResult(url, "本站 EasyTier 探测接口不可用"))
+    return createProbeApiErrorSnapshot()
   } finally {
     clearTimeout(timeoutId)
+  }
+}
+
+function createProbeApiErrorSnapshot(): EasyTierProbeSnapshot {
+  return {
+    service: {
+      id: "probe-api-unavailable",
+      label: "EasyTier 公共 RPC",
+      host: "探测接口不可用",
+    },
+    endpoints: [],
+    checkedAt: Date.now(),
+    customProbe: {
+      enabled: false,
+      reason: "自助查询暂不开放",
+    },
+    supportedProtocols: {
+      direct: [],
+      planned: [],
+    },
   }
 }
 

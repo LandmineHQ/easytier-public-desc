@@ -19,6 +19,7 @@ export function createUnsupportedProtocolProbe(
 ): EasyTierNodeProtocolProbe {
   return {
     protocol,
+    kind: "planned",
     async probe(rawUrl) {
       const checkedAt = Date.now()
 
@@ -40,6 +41,7 @@ export function createConnectorProtocolProbe(
 ): EasyTierNodeProtocolProbe {
   return {
     protocol,
+    kind: "connector",
     async probe(rawUrl, context) {
       const checkedAt = Date.now()
       const startedAt = performance.now()

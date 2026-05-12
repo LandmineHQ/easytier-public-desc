@@ -36,3 +36,38 @@ export type EasyTierWsProbeResult = {
   checkedAt: number
   reason: string
 }
+
+export type EasyTierProbeEndpoint = {
+  id: string
+  label: string
+  protocol: EasyTierDirectProbeProtocol
+  url: string
+}
+
+export type EasyTierProbeService = {
+  id: string
+  label: string
+  host: string
+}
+
+export type EasyTierProbeEndpointResult = EasyTierProbeEndpoint & {
+  result: EasyTierWsProbeResult
+}
+
+export type EasyTierCustomProbeAvailability = {
+  enabled: false
+  reason: string
+}
+
+export type EasyTierProbeProtocolSupport = {
+  direct: EasyTierDirectProbeProtocol[]
+  planned: EasyTierListenerProtocol[]
+}
+
+export type EasyTierProbeSnapshot = {
+  service: EasyTierProbeService
+  endpoints: EasyTierProbeEndpointResult[]
+  checkedAt: number
+  customProbe: EasyTierCustomProbeAvailability
+  supportedProtocols: EasyTierProbeProtocolSupport
+}

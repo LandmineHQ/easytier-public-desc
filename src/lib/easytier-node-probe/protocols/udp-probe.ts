@@ -22,6 +22,7 @@ const udpPacketTypeData = 3
 
 export const udpProtocolProbe: EasyTierNodeProtocolProbe = {
   protocol: "udp",
+  kind: "direct",
   async probe(rawUrl, context) {
     const checkedAt = Date.now()
     const startedAt = performance.now()

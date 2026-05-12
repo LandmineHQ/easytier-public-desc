@@ -4,7 +4,6 @@ import {
   type CSSProperties,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react"
@@ -19,15 +18,12 @@ import {
 
 import { CustomProbeCard } from "@/components/custom-probe-card"
 import {
-  createProbeApiErrorResult,
   createProbeState,
   createProbingState,
   getAggregateProbeStatus,
-  getEndpointProbeKey,
   formatProbeTime,
   probeStatusMeta,
-  requestProbeResults,
-  type EndpointProbeState,
+  requestRpcProbeSnapshot,
 } from "@/components/easytier-probe-client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -39,31 +35,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { type EasyTierWsProbeResult } from "@/lib/easytier-node-probe/probe-types"
+import { type EasyTierProbeSnapshot } from "@/lib/easytier-node-probe/probe-types"
 import { cn } from "@/lib/utils"
 
 gsap.registerPlugin(useGSAP)
-
-const rpcEndpointConfigs = [
-  { protocol: "ws", port: "80" },
-  { protocol: "wss", port: "443" },
-] as const
-const rpcHost = "rpc.landmine.top"
-const probeDebounceMs = 150
-
-type RpcProtocol = (typeof rpcEndpointConfigs)[number]["protocol"]
-type EndpointProbeMap = Record<string, EndpointProbeState>
-type RpcEndpoint = {
-  endpoint: string
-  probeKey: string
-  protocol: RpcProtocol
-}
-type QueuedProbeResolver = (result: EasyTierWsProbeResult) => void
-
-const queuedProbeKeys = new Set<string>()
-const probeResolverQueues = new Map<string, Set<QueuedProbeResolver>>()
-const cachedProbeResults = new Map<string, EasyTierWsProbeResult>()
-let probeQueueTimer: ReturnType<typeof setTimeout> | null = null
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
@@ -82,113 +57,33 @@ function getStagePointerRatio(stage: HTMLDivElement, event: globalThis.PointerEv
   }
 }
 
-function createRpcEndpoint(protocol: RpcProtocol, port: string) {
-  const endpoint = `${protocol}://${rpcHost}:${port}/`
-
-  return {
-    endpoint,
-    probeKey: endpoint,
-    protocol,
-  }
-}
-
-async function probeRpcEndpoints(endpoints: RpcEndpoint[], forceRefresh: boolean) {
-  return Promise.all(
-    endpoints.map((endpoint) =>
-      enqueueEndpointProbe(endpoint, forceRefresh).then((result) => ({
-        ...result,
-        protocol: endpoint.protocol,
-        url: endpoint.endpoint,
-      }))
-    )
-  )
-}
-
-function enqueueEndpointProbe(endpoint: RpcEndpoint, forceRefresh: boolean) {
-  const cachedResult = cachedProbeResults.get(endpoint.probeKey)
-
-  if (cachedResult && !forceRefresh && !probeResolverQueues.has(endpoint.probeKey)) {
-    return Promise.resolve(cachedResult)
-  }
-
-  return new Promise<EasyTierWsProbeResult>((resolve) => {
-    const existingQueue = probeResolverQueues.get(endpoint.probeKey)
-
-    if (existingQueue) {
-      existingQueue.add(resolve)
-      return
-    }
-
-    const queue = new Set<QueuedProbeResolver>()
-    queue.add(resolve)
-    probeResolverQueues.set(endpoint.probeKey, queue)
-    queuedProbeKeys.add(endpoint.probeKey)
-
-    if (probeQueueTimer) {
-      return
-    }
-
-    probeQueueTimer = setTimeout(() => {
-      flushProbeQueue()
-    }, probeDebounceMs)
-  })
-}
-
-async function flushProbeQueue() {
-  const urls = Array.from(queuedProbeKeys)
-
-  queuedProbeKeys.clear()
-  probeQueueTimer = null
-
-  if (urls.length === 0) {
-    return
-  }
-
-  const results = await requestProbeResults(urls)
-  const resultByProbeKey = new Map(
-    results.map((result) => [getEndpointProbeKey(result.url), result])
-  )
-
-  urls.forEach((url) => {
-    const result =
-      resultByProbeKey.get(url) ??
-      createProbeApiErrorResult(url, "本站 EasyTier 探测接口未返回该地址")
-    const queue = probeResolverQueues.get(url)
-
-    cachedProbeResults.set(url, result)
-    probeResolverQueues.delete(url)
-    queue?.forEach((resolve) => {
-      resolve(result)
-    })
-  })
-}
-
 export function RpcEndpointsCard() {
   const [copiedTarget, setCopiedTarget] = useState<string | null>(null)
-  const [probeStates, setProbeStates] = useState<EndpointProbeMap>({})
+  const [probeSnapshot, setProbeSnapshot] = useState<EasyTierProbeSnapshot | null>(null)
+  const [isProbeLoading, setIsProbeLoading] = useState(true)
   const [probeRunId, setProbeRunId] = useState(0)
-  const [lastProbeAt, setLastProbeAt] = useState<number | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reducedMotionRef = useRef(false)
 
-  const endpoints = useMemo(
-    () => rpcEndpointConfigs.map(({ protocol, port }) => createRpcEndpoint(protocol, port)),
-    []
-  )
-  const probeEndpoints = endpoints
-
-  const currentProbeStates = endpoints.map(({ endpoint, probeKey, protocol }) => {
-    return probeStates[probeKey] ?? createProbingState(endpoint, protocol)
+  const endpoints = probeSnapshot?.endpoints ?? []
+  const serviceHost = probeSnapshot?.service.host ?? "加载中"
+  const currentProbeStates = endpoints.map(({ protocol, result, url }) => {
+    return isProbeLoading ? createProbingState(url, protocol) : createProbeState(result)
   })
-  const aggregateStatus = getAggregateProbeStatus(currentProbeStates)
+  const aggregateStatus = isProbeLoading
+    ? "probing"
+    : getAggregateProbeStatus(currentProbeStates)
   const aggregateMeta = probeStatusMeta[aggregateStatus]
   const AggregateIcon = aggregateMeta.icon
-  const isProbing = aggregateStatus === "probing"
-  const lastProbeLabel = lastProbeAt ? formatProbeTime(lastProbeAt) : "检测中"
+  const isProbing = isProbeLoading || aggregateStatus === "probing"
+  const lastProbeLabel = probeSnapshot?.checkedAt
+    ? formatProbeTime(probeSnapshot.checkedAt)
+    : "检测中"
 
   const runProbe = useCallback(() => {
+    setIsProbeLoading(true)
     setProbeRunId((value) => value + 1)
   }, [])
 
@@ -202,47 +97,20 @@ export function RpcEndpointsCard() {
 
   useEffect(() => {
     let active = true
-    const probingTimerId = setTimeout(() => {
+
+    requestRpcProbeSnapshot().then((snapshot) => {
       if (!active) {
         return
       }
 
-      setProbeStates((current) => {
-        const next = { ...current }
-
-        probeEndpoints.forEach(({ endpoint, probeKey, protocol }) => {
-          next[probeKey] = {
-            ...createProbingState(endpoint, protocol),
-            checkedAt: current[probeKey]?.checkedAt ?? null,
-          }
-        })
-
-        return next
-      })
-    }, 0)
-
-    probeRpcEndpoints(probeEndpoints, probeRunId > 0).then((results) => {
-      if (!active) {
-        return
-      }
-
-      setProbeStates((current) => {
-        const next = { ...current }
-
-        results.forEach((result) => {
-          next[getEndpointProbeKey(result.url)] = createProbeState(result)
-        })
-
-        return next
-      })
-      setLastProbeAt(Date.now())
+      setProbeSnapshot(snapshot)
+      setIsProbeLoading(false)
     })
 
     return () => {
       active = false
-      clearTimeout(probingTimerId)
     }
-  }, [probeEndpoints, probeRunId])
+  }, [probeRunId])
 
   useGSAP(
     () => {
@@ -438,14 +306,25 @@ export function RpcEndpointsCard() {
                       </div>
                       <div className="flex min-w-0 items-center gap-3">
                         <span className="hidden text-xs text-slate-500 sm:inline">上次 {lastProbeLabel}</span>
-                        <span className="font-mono text-xs uppercase tracking-[0.12em] text-cyan-100/45">{rpcHost}</span>
+                        <span className="font-mono text-xs uppercase tracking-[0.12em] text-cyan-100/45">{serviceHost}</span>
                       </div>
                     </div>
 
                     <div className="space-y-3 p-3 sm:p-4">
-                      {endpoints.map(({ protocol, endpoint, probeKey }) => {
-                        const copied = copiedTarget === probeKey
-                        const probeState = probeStates[probeKey] ?? createProbingState(endpoint, protocol)
+                      {endpoints.length === 0 ? (
+                        <div
+                          data-endpoint-row
+                          className="rounded-lg border border-dashed border-cyan-300/15 bg-cyan-300/[0.035] px-3 py-4 text-sm text-slate-400 sm:px-4"
+                        >
+                          {isProbeLoading
+                            ? "正在从 API 获取 RPC 接入地址与实时状态。"
+                            : "RPC 接入地址暂不可用，请稍后重新探测。"}
+                        </div>
+                      ) : endpoints.map(({ id, label, protocol, result, url }) => {
+                        const copied = copiedTarget === id
+                        const probeState = isProbeLoading
+                          ? createProbingState(url, protocol)
+                          : createProbeState(result)
                         const stateMeta = probeStatusMeta[probeState.status]
                         const StateIcon = stateMeta.icon
                         const latencyLabel =
@@ -453,7 +332,7 @@ export function RpcEndpointsCard() {
 
                         return (
                           <div
-                            key={protocol}
+                            key={id}
                             data-endpoint-row
                             className="group/endpoint relative overflow-hidden rounded-lg border border-cyan-300/10 bg-cyan-300/[0.035] px-3 py-3 text-slate-100 transition-colors hover:border-cyan-300/35 hover:bg-cyan-300/[0.06] sm:px-4"
                           >
@@ -466,10 +345,10 @@ export function RpcEndpointsCard() {
                                     protocol === "wss" && "border-emerald-300/25 bg-emerald-300/10 text-emerald-200"
                                   )}
                                 >
-                                  {protocol}
+                                  {label}
                                 </Badge>
                                 <code className="min-w-0 break-all font-mono text-sm text-slate-50 sm:text-base">
-                                  {endpoint}
+                                  {url}
                                 </code>
                               </div>
                               <div className="flex shrink-0 items-center justify-end gap-2 self-end sm:self-auto">
@@ -485,7 +364,7 @@ export function RpcEndpointsCard() {
                                   className="border-cyan-300/15 bg-cyan-300/10 text-cyan-100 hover:bg-cyan-300/15"
                                   title={`复制 ${protocol} 地址`}
                                   aria-label={`复制 ${protocol} 地址`}
-                                  onClick={() => copyEndpoint(endpoint, probeKey)}
+                                  onClick={() => copyEndpoint(url, id)}
                                 >
                                   {copied ? <Check className="size-3.5 text-emerald-300" /> : <Copy className="size-3.5" />}
                                 </Button>
@@ -509,7 +388,7 @@ export function RpcEndpointsCard() {
             </div>
           </div>
         </div>
-        <CustomProbeCard />
+        <CustomProbeCard customProbe={probeSnapshot?.customProbe} />
       </div>
     </div>
   )

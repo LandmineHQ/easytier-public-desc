@@ -8,7 +8,7 @@ This repository is a Next.js App Router project using TypeScript, Tailwind CSS, 
 - `src/components/` contains app-level React components, such as `rpc-endpoints-card.tsx`.
 - `src/components/ui/` contains shadcn-generated primitives. Prefer extending these before adding new UI patterns.
 - `src/lib/` contains shared utilities such as `cn()`.
-- `src/lib/easytier-node-probe/` contains the Node-side EasyTier probe dispatcher, shared probe types and handshake codecs, websocket helpers, and grouped per-protocol probe implementations.
+- `src/lib/easytier-node-probe/` contains the Node-side EasyTier probe service config, API snapshot helpers, dispatcher, shared probe types and handshake codecs, websocket helpers, and grouped per-protocol probe implementations.
 - `public/` stores static assets served from the site root.
 - `.next/` and `node_modules/` are generated and should not be edited manually.
 
