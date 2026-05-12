@@ -60,6 +60,8 @@ Do not commit secrets or environment-specific credentials. Keep public service d
 
 ## Agent-Specific Instructions
 
+Do not start the local development or production server automatically after changes. The user starts and manages the server manually; only run server commands when the user explicitly asks for it.
+
 After making any repository modification, create a Git commit automatically. Keep commits focused and use Conventional Commit messages, for example `docs: update agent workflow`.
 
 Before each commit, check whether `AGENTS.md` should be updated to reflect the change. Maintain this file when repository structure, commands, dependencies, coding workflow, testing expectations, or agent-specific rules change, and include that update in the relevant commit.
