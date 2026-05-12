@@ -40,7 +40,7 @@ export async function POST(request: Request) {
 
   const results = await Promise.all(
     urls.map((url) => {
-      const normalizedUrl = allowArbitrary ? normalizeEasyTierProbeUrl(url) : url.trim()
+      const normalizedUrl = normalizeEasyTierProbeUrl(url)
       const allowed = allowArbitrary
         ? isSupportedCustomEndpoint(normalizedUrl)
         : isAllowedEndpoint(normalizedUrl)
