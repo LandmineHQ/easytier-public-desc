@@ -2,7 +2,6 @@ import { NextResponse } from "next/server"
 
 import {
   getEasyTierProbeProtocol,
-  getExplicitUrlPort,
   isDirectProbeProtocol,
   normalizeEasyTierProbeUrl,
   probeEasyTierNodeEndpoint,
@@ -16,10 +15,6 @@ const rpcHost = "rpc.landmine.top"
 const defaultTimeoutMs = 4000
 const maxTimeoutMs = 10000
 const maxProbeCount = 16
-const rpcEndpointPorts = {
-  ws: "80",
-  wss: "443",
-} as const
 
 type ProbeRequestBody = {
   allowArbitrary?: unknown
@@ -91,13 +86,7 @@ function isAllowedEndpoint(rawUrl: string) {
       return false
     }
 
-    const configuredPort = rpcEndpointPorts[protocol as keyof typeof rpcEndpointPorts]
-
-    if (!configuredPort) {
-      return false
-    }
-
-    return getExplicitUrlPort(rawUrl) === configuredPort
+    return true
   } catch {
     return false
   }

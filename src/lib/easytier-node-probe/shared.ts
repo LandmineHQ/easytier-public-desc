@@ -77,7 +77,7 @@ export function getProbeStartReason(protocol: EasyTierProbeProtocol) {
   return "正在发送 EasyTier 二进制 HandShake"
 }
 
-export function getExplicitUrlPort(rawUrl: string) {
+function getExplicitUrlPort(rawUrl: string) {
   const authority = rawUrl
     .trim()
     .match(
