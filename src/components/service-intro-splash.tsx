@@ -9,8 +9,14 @@ import {
   PlugZap,
   RadioTower,
   ShieldCheck,
+  TriangleAlert,
 } from "lucide-react"
 
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import {
   Card,
@@ -45,18 +51,41 @@ const introTags = [
 
 type ServiceIntroSplashProps = {
   className?: string
+  failureMessage?: string | null
 }
 
-export function ServiceIntroSplash({ className }: ServiceIntroSplashProps) {
+export function ServiceIntroSplash({
+  className,
+  failureMessage,
+}: ServiceIntroSplashProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const gearRef = useRef<SVGSVGElement>(null)
   const meterRef = useRef<HTMLDivElement>(null)
   const progressTextRef = useRef<HTMLSpanElement>(null)
   const scannerRef = useRef<HTMLDivElement>(null)
+  const hasFailed = Boolean(failureMessage)
 
   useGSAP(
     () => {
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+      if (hasFailed) {
+        if (meterRef.current) {
+          gsap.set(meterRef.current, { scaleX: 1, transformOrigin: "left center" })
+        }
+
+        if (progressTextRef.current) {
+          progressTextRef.current.textContent = "ERR"
+        }
+
+        gsap.set(gearRef.current, {
+          rotate: -12,
+          transformOrigin: "50% 50%",
+        })
+        gsap.set(scannerRef.current, { opacity: 0, x: 0 })
+
+        return
+      }
 
       if (reducedMotion) {
         if (meterRef.current) {
@@ -111,7 +140,11 @@ export function ServiceIntroSplash({ className }: ServiceIntroSplashProps) {
         ease: "none",
       })
     },
-    { scope: rootRef }
+    {
+      scope: rootRef,
+      dependencies: [hasFailed],
+      revertOnUpdate: true,
+    }
   )
 
   return (
@@ -121,13 +154,21 @@ export function ServiceIntroSplash({ className }: ServiceIntroSplashProps) {
         "industrial-panel industrial-screws relative w-full max-w-2xl overflow-hidden rounded-3xl border-0 bg-transparent py-0 text-center",
         className
       )}
-      aria-busy="true"
+      aria-busy={!hasFailed}
+      aria-live={hasFailed ? "assertive" : "polite"}
     >
       <CardContent className="relative z-10 space-y-7 px-6 py-8 sm:px-10 sm:py-12">
         <div className="mx-auto flex w-fit items-center gap-3">
-          <span className="industrial-led animate-pulse bg-emerald-500 text-emerald-500" />
+          <span
+            className={cn(
+              "industrial-led",
+              hasFailed
+                ? "bg-[#ff4757] text-[#ff4757]"
+                : "animate-pulse bg-emerald-500 text-emerald-500"
+            )}
+          />
           <p className="industrial-label text-muted-foreground">
-            System operational
+            {hasFailed ? "Snapshot fault" : "System operational"}
           </p>
         </div>
 
@@ -159,17 +200,34 @@ export function ServiceIntroSplash({ className }: ServiceIntroSplashProps) {
         <div className="industrial-recessed rounded-2xl p-4 text-left">
           <div className="mx-auto flex max-w-md flex-col items-center gap-5 rounded-xl bg-[#f0f2f5]/70 p-5 shadow-[var(--shadow-sharp)]">
             <div className="flex w-full items-center justify-between gap-3">
-              <span className="industrial-label text-muted-foreground">SNAPSHOT SYNC</span>
-              <span className="industrial-led bg-[#ff4757] text-[#ff4757]" />
+              <span className="industrial-label text-muted-foreground">
+                {hasFailed ? "SNAPSHOT FAILED" : "SNAPSHOT SYNC"}
+              </span>
+              <span
+                className={cn(
+                  "industrial-led bg-[#ff4757] text-[#ff4757]",
+                  !hasFailed && "animate-pulse"
+                )}
+              />
             </div>
 
             <div className="relative grid size-32 place-items-center rounded-full bg-[#d1d9e6] shadow-[var(--shadow-recessed)]">
               <Cog
                 ref={gearRef}
-                className="absolute inset-2 size-28 text-[#a3b1c6] drop-shadow-[0_1px_0_#ffffff]"
+                className={cn(
+                  "absolute inset-2 size-28 drop-shadow-[0_1px_0_#ffffff]",
+                  hasFailed ? "text-[#8f2733]" : "text-[#a3b1c6]"
+                )}
                 strokeWidth={1.35}
               />
-              <div className="relative grid size-16 place-items-center rounded-full bg-[#e0e5ec] shadow-[var(--shadow-floating)]">
+              {hasFailed ? (
+                <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+                  <span className="absolute left-1/2 top-5 h-20 w-1 -translate-x-1/2 -rotate-[28deg] rounded-full bg-[#ff4757] shadow-[0_0_10px_rgba(255,71,87,0.58)]" />
+                  <span className="absolute left-[58%] top-8 h-9 w-1 rotate-[38deg] rounded-full bg-[#ff4757]/90 shadow-[0_0_8px_rgba(255,71,87,0.48)]" />
+                  <span className="absolute bottom-7 right-10 h-8 w-1 -rotate-[48deg] rounded-full bg-[#ff4757]/80 shadow-[0_0_8px_rgba(255,71,87,0.42)]" />
+                </div>
+              ) : null}
+              <div className="relative z-10 grid size-16 place-items-center rounded-full bg-[#e0e5ec] shadow-[var(--shadow-floating)]">
                 <span
                   ref={progressTextRef}
                   className="font-mono text-lg font-bold text-[#2d3436] drop-shadow-[0_1px_0_#ffffff]"
@@ -183,16 +241,39 @@ export function ServiceIntroSplash({ className }: ServiceIntroSplashProps) {
               <div className="relative h-5 overflow-hidden rounded-full bg-[#d1d9e6] shadow-[var(--shadow-recessed)]">
                 <div
                   ref={meterRef}
-                  className="absolute inset-y-1 left-1 w-[calc(100%-0.5rem)] overflow-hidden rounded-full bg-[#ff4757] shadow-[var(--shadow-accent)]"
+                  className={cn(
+                    "absolute inset-y-1 left-1 w-[calc(100%-0.5rem)] overflow-hidden rounded-full",
+                    hasFailed
+                      ? "bg-[#8f2733] shadow-[inset_3px_3px_6px_rgba(72,18,26,0.35),inset_-3px_-3px_6px_rgba(255,255,255,0.28)]"
+                      : "bg-[#ff4757] shadow-[var(--shadow-accent)]"
+                  )}
                 >
                   <div
                     ref={scannerRef}
-                    className="absolute inset-y-0 left-0 w-14 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.72),transparent)]"
+                    className={cn(
+                      "absolute inset-y-0 left-0 w-14 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.72),transparent)]",
+                      hasFailed && "opacity-0"
+                    )}
                   />
                 </div>
               </div>
               <div className="mx-auto h-1 w-28 rounded-full bg-[#a3b1c6]/70 shadow-[inset_1px_1px_2px_rgba(45,52,54,0.18)]" />
             </div>
+
+            {hasFailed ? (
+              <Alert
+                variant="destructive"
+                className="border-[#ff4757]/35 bg-[#e0e5ec] text-[#9f1f2d] shadow-[var(--shadow-recessed)]"
+              >
+                <TriangleAlert className="size-4" />
+                <AlertTitle className="font-mono text-xs font-bold uppercase tracking-[0.08em]">
+                  Snapshot 接口失败
+                </AlertTitle>
+                <AlertDescription className="break-words font-mono text-xs leading-5 text-[#4a5568]">
+                  {failureMessage}
+                </AlertDescription>
+              </Alert>
+            ) : null}
           </div>
         </div>
 

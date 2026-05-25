@@ -128,9 +128,19 @@ export function getEndpointProbeKey(rawUrl: string) {
 export async function requestRpcProbeSnapshot() {
   try {
     return await requestRpcProbeSnapshotWithRetry()
-  } catch {
-    return createProbeApiErrorSnapshot()
+  } catch (error) {
+    throw new Error(
+      `snapshot 接口重试 ${maxProbeSnapshotRetries} 次后仍失败：${getProbeSnapshotErrorMessage(error)}`
+    )
   }
+}
+
+export function getProbeSnapshotErrorMessage(error: unknown) {
+  if (error instanceof Error && error.message.trim()) {
+    return error.message
+  }
+
+  return "snapshot 接口请求失败"
 }
 
 async function requestRpcProbeSnapshotWithRetry() {
@@ -158,13 +168,15 @@ async function requestRpcProbeSnapshotOnce() {
   })
 
   if (!response.ok) {
-    throw new Error("probe api failed")
+    const statusText = response.statusText ? ` ${response.statusText}` : ""
+
+    throw new Error(`snapshot 接口返回 HTTP ${response.status}${statusText}`)
   }
 
   const data = (await response.json()) as EasyTierProbeSnapshot
 
   if (!Array.isArray(data.endpoints) || !data.service?.host) {
-    throw new Error("probe api returned invalid payload")
+    throw new Error("snapshot 接口返回格式异常")
   }
 
   return data
@@ -174,26 +186,6 @@ function waitForRetryBackoff(retryIndex: number) {
   return new Promise<void>((resolve) => {
     setTimeout(resolve, 500 * (retryIndex + 1))
   })
-}
-
-function createProbeApiErrorSnapshot(): EasyTierProbeSnapshot {
-  return {
-    service: {
-      id: "probe-api-unavailable",
-      label: "EasyTier 公共 RPC",
-      host: "探测接口不可用",
-    },
-    endpoints: [],
-    checkedAt: Date.now(),
-    customProbe: {
-      enabled: false,
-      reason: "自助查询暂不开放",
-    },
-    supportedProtocols: {
-      direct: [],
-      planned: [],
-    },
-  }
 }
 
 export function getAggregateProbeStatus(states: EndpointProbeState[]): ProbeViewStatus {

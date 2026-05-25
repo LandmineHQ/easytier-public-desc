@@ -10,7 +10,10 @@ import {
 } from "lucide-react"
 
 import { CustomProbeCard } from "@/components/custom-probe-card"
-import { requestRpcProbeSnapshot } from "@/components/easytier-probe-client"
+import {
+  getProbeSnapshotErrorMessage,
+  requestRpcProbeSnapshot,
+} from "@/components/easytier-probe-client"
 import { RpcEndpointsCard } from "@/components/rpc-endpoints-card"
 import { ServiceDetailsDrawer } from "@/components/service-details-drawer"
 import { ServiceIntroSplash } from "@/components/service-intro-splash"
@@ -29,6 +32,7 @@ function waitForSplashMinimum() {
 
 export function ProbePageFlow() {
   const [probeSnapshot, setProbeSnapshot] = useState<EasyTierProbeSnapshot | null>(null)
+  const [probeFailureMessage, setProbeFailureMessage] = useState<string | null>(null)
   const [isProbeLoading, setIsProbeLoading] = useState(true)
   const scrollRootRef = useRef<HTMLElement>(null)
   const requestIdRef = useRef(0)
@@ -37,31 +41,53 @@ export function ProbePageFlow() {
     const requestId = requestIdRef.current + 1
     requestIdRef.current = requestId
     setIsProbeLoading(true)
+    setProbeFailureMessage(null)
 
-    const snapshot = await requestRpcProbeSnapshot()
+    try {
+      const snapshot = await requestRpcProbeSnapshot()
 
-    if (requestIdRef.current !== requestId) {
-      return
+      if (requestIdRef.current !== requestId) {
+        return
+      }
+
+      setProbeSnapshot(snapshot)
+      setProbeFailureMessage(null)
+      setIsProbeLoading(false)
+    } catch (error) {
+      if (requestIdRef.current !== requestId) {
+        return
+      }
+
+      setProbeFailureMessage(getProbeSnapshotErrorMessage(error))
+      setIsProbeLoading(false)
     }
-
-    setProbeSnapshot(snapshot)
-    setIsProbeLoading(false)
   }, [])
 
   useEffect(() => {
     const requestId = requestIdRef.current + 1
     requestIdRef.current = requestId
     let active = true
+    const snapshotRequest = requestRpcProbeSnapshot().then(
+      (snapshot) => ({ ok: true as const, snapshot }),
+      (error) => ({ ok: false as const, error })
+    )
 
     Promise.all([
-      requestRpcProbeSnapshot(),
+      snapshotRequest,
       waitForSplashMinimum(),
-    ]).then(([snapshot]) => {
+    ]).then(([result]) => {
       if (!active || requestIdRef.current !== requestId) {
         return
       }
 
-      setProbeSnapshot(snapshot)
+      if (!result.ok) {
+        setProbeFailureMessage(getProbeSnapshotErrorMessage(result.error))
+        setIsProbeLoading(false)
+        return
+      }
+
+      setProbeSnapshot(result.snapshot)
+      setProbeFailureMessage(null)
       setIsProbeLoading(false)
     })
 
@@ -137,7 +163,10 @@ export function ProbePageFlow() {
     return (
       <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8">
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(74,85,104,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(74,85,104,0.1)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:linear-gradient(to_bottom,black,black_76%,transparent)]" />
-        <ServiceIntroSplash className="relative z-10" />
+        <ServiceIntroSplash
+          className="relative z-10"
+          failureMessage={probeFailureMessage}
+        />
       </main>
     )
   }
