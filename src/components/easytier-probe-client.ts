@@ -20,7 +20,7 @@ import {
   normalizeEasyTierProbeUrl,
 } from "@/lib/easytier-node-probe/shared"
 
-const probeTimeoutMs = 4000
+const maxProbeSnapshotRetries = 3
 
 export type ProbeViewStatus = EasyTierWsProbeStatus | "probing"
 
@@ -126,34 +126,54 @@ export function getEndpointProbeKey(rawUrl: string) {
 }
 
 export async function requestRpcProbeSnapshot() {
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => {
-    controller.abort()
-  }, probeTimeoutMs + 1500)
-
   try {
-    const response = await fetch("/api/easytier-probe", {
-      method: "GET",
-      cache: "no-store",
-      signal: controller.signal,
-    })
-
-    if (!response.ok) {
-      throw new Error("probe api failed")
-    }
-
-    const data = (await response.json()) as EasyTierProbeSnapshot
-
-    if (!Array.isArray(data.endpoints) || !data.service?.host) {
-      throw new Error("probe api returned invalid payload")
-    }
-
-    return data
+    return await requestRpcProbeSnapshotWithRetry()
   } catch {
     return createProbeApiErrorSnapshot()
-  } finally {
-    clearTimeout(timeoutId)
   }
+}
+
+async function requestRpcProbeSnapshotWithRetry() {
+  let lastError: unknown
+
+  for (let retryIndex = 0; retryIndex <= maxProbeSnapshotRetries; retryIndex += 1) {
+    try {
+      return await requestRpcProbeSnapshotOnce()
+    } catch (error) {
+      lastError = error
+
+      if (retryIndex < maxProbeSnapshotRetries) {
+        await waitForRetryBackoff(retryIndex)
+      }
+    }
+  }
+
+  throw lastError
+}
+
+async function requestRpcProbeSnapshotOnce() {
+  const response = await fetch("/api/easytier-probe", {
+    method: "GET",
+    cache: "no-store",
+  })
+
+  if (!response.ok) {
+    throw new Error("probe api failed")
+  }
+
+  const data = (await response.json()) as EasyTierProbeSnapshot
+
+  if (!Array.isArray(data.endpoints) || !data.service?.host) {
+    throw new Error("probe api returned invalid payload")
+  }
+
+  return data
+}
+
+function waitForRetryBackoff(retryIndex: number) {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 500 * (retryIndex + 1))
+  })
 }
 
 function createProbeApiErrorSnapshot(): EasyTierProbeSnapshot {
