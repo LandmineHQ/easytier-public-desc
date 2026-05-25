@@ -14,11 +14,7 @@ import { requestRpcProbeSnapshot } from "@/components/easytier-probe-client"
 import { RpcEndpointsCard } from "@/components/rpc-endpoints-card"
 import { ServiceDetailsDrawer } from "@/components/service-details-drawer"
 import { ServiceIntroSplash } from "@/components/service-intro-splash"
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { type EasyTierProbeSnapshot } from "@/lib/easytier-node-probe/probe-types"
 
 gsap.registerPlugin(useGSAP, ScrollTrigger)
@@ -156,16 +152,14 @@ export function ProbePageFlow() {
             onRefresh={refreshProbeSnapshot}
           />
 
-          <div className="mx-auto mt-5 grid max-w-4xl gap-3 sm:grid-cols-[1fr_auto] sm:items-stretch">
-            <Alert className="industrial-recessed rounded-2xl border-0 px-4 py-3 text-left">
+          <div className="mx-auto mt-5 flex max-w-4xl flex-wrap items-center justify-center gap-3">
+            <Badge
+              variant="outline"
+              className="industrial-button-secondary h-12 gap-2 rounded-xl px-5 font-mono text-xs font-bold uppercase"
+            >
               <Gauge className="size-4 text-[#ff4757]" />
-              <AlertTitle className="font-mono text-xs font-bold uppercase tracking-[0.08em] text-[#2d3436]">
-                PORT 443
-              </AlertTitle>
-              <AlertDescription className="text-muted-foreground">
-                公共 RPC 入口使用页面中显示的 443 端口，请按面板内地址复制配置。
-              </AlertDescription>
-            </Alert>
+              PORT 443
+            </Badge>
 
             <ServiceDetailsDrawer />
           </div>

@@ -264,12 +264,15 @@ export function RpcEndpointsCard({
                               type="button"
                               variant="outline"
                               size="icon-sm"
-                              className="industrial-button-secondary size-10 !min-h-10 rounded-lg p-0"
+                              className={cn(
+                                "size-10 !min-h-10 rounded-lg border-white/10 bg-white/[0.08] p-0 text-slate-200 shadow-[inset_1px_1px_0_rgba(255,255,255,0.08),0_8px_18px_rgba(0,0,0,0.18)] hover:border-white/25 hover:bg-white/[0.14] hover:text-white active:translate-y-px active:shadow-[inset_3px_3px_8px_rgba(0,0,0,0.42),inset_-2px_-2px_6px_rgba(255,255,255,0.06)]",
+                                copied && "border-emerald-400/35 bg-emerald-400/15 text-emerald-100"
+                              )}
                               title={`复制 ${protocol} 地址`}
                               aria-label={`复制 ${protocol} 地址`}
                               onClick={() => copyEndpoint(url, id)}
                             >
-                              {copied ? <Check className="size-4 text-emerald-700" /> : <Copy className="size-4" />}
+                              {copied ? <Check className="size-4 text-emerald-200" /> : <Copy className="size-4" />}
                             </Button>
                           </div>
                         </div>
