@@ -101,10 +101,13 @@ export function ServiceIntroSplash({ className }: ServiceIntroSplashProps) {
         ease: "none",
       })
 
-      gsap.to(scannerRef.current, {
-        xPercent: 360,
+      gsap.fromTo(scannerRef.current, {
+        x: -56,
+      }, {
+        x: () => (meterRef.current?.offsetWidth ?? 0) + 56,
         duration: 1.3,
         repeat: -1,
+        repeatRefresh: true,
         ease: "none",
       })
     },
@@ -180,12 +183,13 @@ export function ServiceIntroSplash({ className }: ServiceIntroSplashProps) {
               <div className="relative h-5 overflow-hidden rounded-full bg-[#d1d9e6] shadow-[var(--shadow-recessed)]">
                 <div
                   ref={meterRef}
-                  className="absolute inset-y-1 left-1 w-[calc(100%-0.5rem)] rounded-full bg-[#ff4757] shadow-[var(--shadow-accent)]"
-                />
-                <div
-                  ref={scannerRef}
-                  className="absolute inset-y-0 left-0 w-10 -translate-x-full bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.72),transparent)]"
-                />
+                  className="absolute inset-y-1 left-1 w-[calc(100%-0.5rem)] overflow-hidden rounded-full bg-[#ff4757] shadow-[var(--shadow-accent)]"
+                >
+                  <div
+                    ref={scannerRef}
+                    className="absolute inset-y-0 left-0 w-14 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.72),transparent)]"
+                  />
+                </div>
               </div>
               <div className="mx-auto h-1 w-28 rounded-full bg-[#a3b1c6]/70 shadow-[inset_1px_1px_2px_rgba(45,52,54,0.18)]" />
             </div>
