@@ -1,7 +1,6 @@
 "use client"
 
 import {
-  useCallback,
   useEffect,
   useRef,
   useState,
@@ -15,14 +14,12 @@ import {
   RefreshCcw,
 } from "lucide-react"
 
-import { CustomProbeCard } from "@/components/custom-probe-card"
 import {
   createProbeState,
   createProbingState,
   getAggregateProbeStatus,
   formatProbeTime,
   probeStatusMeta,
-  requestRpcProbeSnapshot,
 } from "@/components/easytier-probe-client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -39,16 +36,23 @@ import { cn } from "@/lib/utils"
 
 gsap.registerPlugin(useGSAP)
 
-export function RpcEndpointsCard() {
+type RpcEndpointsCardProps = {
+  probeSnapshot: EasyTierProbeSnapshot
+  isProbeLoading?: boolean
+  onRefresh?: () => void
+}
+
+export function RpcEndpointsCard({
+  probeSnapshot,
+  isProbeLoading = false,
+  onRefresh,
+}: RpcEndpointsCardProps) {
   const [copiedTarget, setCopiedTarget] = useState<string | null>(null)
-  const [probeSnapshot, setProbeSnapshot] = useState<EasyTierProbeSnapshot | null>(null)
-  const [isProbeLoading, setIsProbeLoading] = useState(true)
-  const [probeRunId, setProbeRunId] = useState(0)
   const rootRef = useRef<HTMLDivElement>(null)
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const endpoints = probeSnapshot?.endpoints ?? []
-  const serviceHost = probeSnapshot?.service.host ?? "加载中"
+  const endpoints = probeSnapshot.endpoints
+  const serviceHost = probeSnapshot.service.host
   const currentProbeStates = endpoints.map(({ protocol, result, url }) => {
     return isProbeLoading ? createProbingState(url, protocol) : createProbeState(result)
   })
@@ -58,14 +62,7 @@ export function RpcEndpointsCard() {
   const aggregateMeta = probeStatusMeta[aggregateStatus]
   const AggregateIcon = aggregateMeta.icon
   const isProbing = isProbeLoading || aggregateStatus === "probing"
-  const lastProbeLabel = probeSnapshot?.checkedAt
-    ? formatProbeTime(probeSnapshot.checkedAt)
-    : "检测中"
-
-  const runProbe = useCallback(() => {
-    setIsProbeLoading(true)
-    setProbeRunId((value) => value + 1)
-  }, [])
+  const lastProbeLabel = formatProbeTime(probeSnapshot.checkedAt)
 
   useEffect(() => {
     return () => {
@@ -74,23 +71,6 @@ export function RpcEndpointsCard() {
       }
     }
   }, [])
-
-  useEffect(() => {
-    let active = true
-
-    requestRpcProbeSnapshot().then((snapshot) => {
-      if (!active) {
-        return
-      }
-
-      setProbeSnapshot(snapshot)
-      setIsProbeLoading(false)
-    })
-
-    return () => {
-      active = false
-    }
-  }, [probeRunId])
 
   useGSAP(
     () => {
@@ -104,15 +84,6 @@ export function RpcEndpointsCard() {
         y: 18,
         opacity: 0,
         duration: 0.6,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-      })
-
-      gsap.from("[data-custom-card]", {
-        y: 20,
-        opacity: 0,
-        duration: 0.55,
-        delay: 0.18,
         ease: "power3.out",
         clearProps: "transform,opacity",
       })
@@ -209,8 +180,8 @@ export function RpcEndpointsCard() {
                 className="industrial-button-secondary size-12 rounded-xl p-0"
                 title="重新探测"
                 aria-label="重新探测 RPC 状态"
-                disabled={isProbing}
-                onClick={runProbe}
+                disabled={isProbing || !onRefresh}
+                onClick={onRefresh}
               >
                 <RefreshCcw className={cn("size-5", isProbing && "animate-spin")} />
               </Button>
@@ -318,7 +289,6 @@ export function RpcEndpointsCard() {
             </div>
           </CardContent>
         </Card>
-        <CustomProbeCard customProbe={probeSnapshot?.customProbe} />
       </div>
     </div>
   )
