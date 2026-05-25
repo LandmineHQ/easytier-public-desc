@@ -19,6 +19,14 @@ import { type EasyTierProbeSnapshot } from "@/lib/easytier-node-probe/probe-type
 
 gsap.registerPlugin(useGSAP, ScrollTrigger)
 
+const splashMinimumMs = 3000
+
+function waitForSplashMinimum() {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, splashMinimumMs)
+  })
+}
+
 export function ProbePageFlow() {
   const [probeSnapshot, setProbeSnapshot] = useState<EasyTierProbeSnapshot | null>(null)
   const [isProbeLoading, setIsProbeLoading] = useState(true)
@@ -43,9 +51,13 @@ export function ProbePageFlow() {
   useEffect(() => {
     const requestId = requestIdRef.current + 1
     requestIdRef.current = requestId
+    let active = true
 
-    requestRpcProbeSnapshot().then((snapshot) => {
-      if (requestIdRef.current !== requestId) {
+    Promise.all([
+      requestRpcProbeSnapshot(),
+      waitForSplashMinimum(),
+    ]).then(([snapshot]) => {
+      if (!active || requestIdRef.current !== requestId) {
         return
       }
 
@@ -54,6 +66,7 @@ export function ProbePageFlow() {
     })
 
     return () => {
+      active = false
       requestIdRef.current += 1
     }
   }, [])
