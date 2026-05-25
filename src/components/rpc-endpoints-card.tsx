@@ -1,7 +1,6 @@
 "use client"
 
 import {
-  type CSSProperties,
   useCallback,
   useEffect,
   useRef,
@@ -40,32 +39,13 @@ import { cn } from "@/lib/utils"
 
 gsap.registerPlugin(useGSAP)
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value))
-}
-
-function getStagePointerRatio(stage: HTMLDivElement, event: globalThis.PointerEvent) {
-  const rect = stage.getBoundingClientRect()
-  const centerX = rect.left + rect.width / 2
-  const centerY = rect.top + rect.height / 2
-  const ratioX = (event.clientX - centerX) / Math.max(rect.width / 2, 1)
-  const ratioY = (event.clientY - centerY) / Math.max(rect.height / 2, 1)
-
-  return {
-    ratioX: clamp(ratioX, -1.15, 1.15),
-    ratioY: clamp(ratioY, -1.15, 1.15),
-  }
-}
-
 export function RpcEndpointsCard() {
   const [copiedTarget, setCopiedTarget] = useState<string | null>(null)
   const [probeSnapshot, setProbeSnapshot] = useState<EasyTierProbeSnapshot | null>(null)
   const [isProbeLoading, setIsProbeLoading] = useState(true)
   const [probeRunId, setProbeRunId] = useState(0)
   const rootRef = useRef<HTMLDivElement>(null)
-  const stageRef = useRef<HTMLDivElement>(null)
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const reducedMotionRef = useRef(false)
 
   const endpoints = probeSnapshot?.endpoints ?? []
   const serviceHost = probeSnapshot?.service.host ?? "加载中"
@@ -114,29 +94,18 @@ export function RpcEndpointsCard() {
 
   useGSAP(
     () => {
-      reducedMotionRef.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      const stage = stageRef.current
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-      if (!stage || reducedMotionRef.current) {
+      if (reducedMotion) {
         return
       }
 
-      gsap.set(stage, {
-        force3D: true,
-        transformOrigin: "center center",
-        transformStyle: "preserve-3d",
-        willChange: "transform",
-      })
-      gsap.set("[data-main-card]", {
-        force3D: true,
-        transformOrigin: "center center",
-        z: 28,
-      })
       gsap.from("[data-main-card]", {
         y: 18,
         opacity: 0,
         duration: 0.6,
         ease: "power3.out",
+        clearProps: "transform,opacity",
       })
 
       gsap.from("[data-custom-card]", {
@@ -145,6 +114,7 @@ export function RpcEndpointsCard() {
         duration: 0.55,
         delay: 0.18,
         ease: "power3.out",
+        clearProps: "transform,opacity",
       })
 
       gsap.from("[data-endpoint-row]", {
@@ -154,6 +124,7 @@ export function RpcEndpointsCard() {
         delay: 0.15,
         stagger: 0.08,
         ease: "power3.out",
+        clearProps: "transform,opacity",
       })
 
       gsap.to("[data-status-dot]", {
@@ -164,44 +135,6 @@ export function RpcEndpointsCard() {
         yoyo: true,
         ease: "sine.inOut",
       })
-
-      const rotateXTo = gsap.quickTo(stage, "rotationX", {
-        duration: 0.85,
-        ease: "power3.out",
-      })
-      const rotateYTo = gsap.quickTo(stage, "rotationY", {
-        duration: 0.85,
-        ease: "power3.out",
-      })
-      const liftTo = gsap.quickTo(stage, "y", {
-        duration: 0.85,
-        ease: "power3.out",
-      })
-
-      const resetStage = () => {
-        rotateXTo(0)
-        rotateYTo(0)
-        liftTo(0)
-      }
-
-      const handleWindowPointerMove = (event: globalThis.PointerEvent) => {
-        const { ratioX, ratioY } = getStagePointerRatio(stage, event)
-
-        rotateXTo(ratioY * -5.5)
-        rotateYTo(ratioX * 7.5)
-        liftTo(-6)
-      }
-
-      window.addEventListener("pointermove", handleWindowPointerMove, { passive: true })
-      window.addEventListener("blur", resetStage)
-      document.documentElement.addEventListener("mouseleave", resetStage)
-
-      return () => {
-        window.removeEventListener("pointermove", handleWindowPointerMove)
-        window.removeEventListener("blur", resetStage)
-        document.documentElement.removeEventListener("mouseleave", resetStage)
-        resetStage()
-      }
     },
     { scope: rootRef }
   )
@@ -225,169 +158,166 @@ export function RpcEndpointsCard() {
 
   return (
     <div ref={rootRef} className="w-full">
-      <div className="mx-auto flex max-w-4xl flex-col gap-4">
-        <div
-          className="w-full"
-          style={
-            {
-              perspective: "1600px",
-              perspectiveOrigin: "50% 38%",
-            } as CSSProperties
-          }
+      <div className="mx-auto flex max-w-4xl flex-col gap-5">
+        <Card
+          data-main-card
+          className="industrial-panel industrial-panel-lift industrial-screws relative gap-0 overflow-hidden rounded-3xl border-0 bg-transparent py-0 text-foreground"
         >
-          <div
-            ref={stageRef}
-            style={
-              {
-                transformStyle: "preserve-3d",
-                willChange: "transform",
-              } as CSSProperties
-            }
-          >
-            <div
-              data-main-card
-              className="relative rounded-lg p-px shadow-[0_24px_72px_rgba(8,145,178,0.2)]"
-            >
-              <div className="absolute inset-0 rounded-lg bg-[linear-gradient(90deg,rgba(34,211,238,0.72),rgba(52,211,153,0.62),rgba(125,211,252,0.34),rgba(34,211,238,0.72))]" />
-
-              <Card className="relative overflow-hidden rounded-[7px] border-0 bg-[#071827]/98 py-0 text-slate-100 shadow-none">
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[linear-gradient(180deg,rgba(34,211,238,0.16),transparent)]" />
-                <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.14),transparent_64%)]" />
-                <CardHeader className="relative gap-4 p-5 sm:p-6">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <div className="relative flex size-11 shrink-0 items-center justify-center rounded-lg border border-cyan-300/25 bg-cyan-300/10 text-cyan-200 shadow-[0_0_30px_rgba(34,211,238,0.18)]">
-                      <RadioTower className="size-5" />
-                      <span
-                        data-status-dot
-                        className={cn("absolute -right-1 -top-1 size-3 rounded-full", aggregateMeta.dotClassName)}
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <CardTitle className="text-xl font-semibold text-white sm:text-2xl">
-                          RPC 接入面板
-                        </CardTitle>
-                        <Badge className={cn("gap-1", aggregateMeta.badgeClassName)} variant="outline">
-                          <AggregateIcon className={cn("size-3", isProbing && "animate-spin")} />
-                          {aggregateMeta.label}
-                        </Badge>
-                      </div>
-                      <CardDescription className="mt-1 text-slate-400">
-                        本站实时判断 RPC 入口是否可达。
-                      </CardDescription>
-                    </div>
-                  </div>
-
-                  <CardAction>
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon-sm"
-                        className="border-cyan-300/15 bg-cyan-300/10 text-cyan-100 hover:bg-cyan-300/15"
-                        title="重新探测"
-                        aria-label="重新探测 RPC 状态"
-                        disabled={isProbing}
-                        onClick={runProbe}
-                      >
-                        <RefreshCcw className={cn("size-3.5", isProbing && "animate-spin")} />
-                      </Button>
-                    </div>
-                  </CardAction>
-                </CardHeader>
-
-                <CardContent className="relative p-5 pt-0 sm:p-6 sm:pt-0">
-                  <div className="mb-4 overflow-hidden rounded-lg border border-cyan-300/15 bg-[#020817]/92 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-                    <div className="flex items-center justify-between border-b border-cyan-300/10 px-4 py-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className="size-2 rounded-full bg-red-400" />
-                        <span className="size-2 rounded-full bg-amber-300" />
-                        <span className="size-2 rounded-full bg-emerald-400" />
-                      </div>
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span className="hidden text-xs text-slate-500 sm:inline">上次 {lastProbeLabel}</span>
-                        <span className="font-mono text-xs uppercase tracking-[0.12em] text-cyan-100/45">{serviceHost}</span>
-                      </div>
-                    </div>
-
-                    <div className="space-y-3 p-3 sm:p-4">
-                      {endpoints.length === 0 ? (
-                        <div
-                          data-endpoint-row
-                          className="rounded-lg border border-dashed border-cyan-300/15 bg-cyan-300/[0.035] px-3 py-4 text-sm text-slate-400 sm:px-4"
-                        >
-                          {isProbeLoading
-                            ? "正在从 API 获取 RPC 接入地址与实时状态。"
-                            : "RPC 接入地址暂不可用，请稍后重新探测。"}
-                        </div>
-                      ) : endpoints.map(({ id, label, protocol, result, url }) => {
-                        const copied = copiedTarget === id
-                        const probeState = isProbeLoading
-                          ? createProbingState(url, protocol)
-                          : createProbeState(result)
-                        const stateMeta = probeStatusMeta[probeState.status]
-                        const StateIcon = stateMeta.icon
-                        const latencyLabel =
-                          probeState.latencyMs === null ? "--" : `${probeState.latencyMs}ms`
-
-                        return (
-                          <div
-                            key={id}
-                            data-endpoint-row
-                            className="group/endpoint relative overflow-hidden rounded-lg border border-cyan-300/10 bg-cyan-300/[0.035] px-3 py-3 text-slate-100 transition-colors hover:border-cyan-300/35 hover:bg-cyan-300/[0.06] sm:px-4"
-                          >
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                              <div className="flex min-w-0 flex-1 items-center gap-3">
-                                <Badge
-                                  variant="outline"
-                                  className={cn(
-                                    "h-6 shrink-0 border-cyan-300/15 bg-cyan-300/10 text-cyan-100 uppercase",
-                                    protocol === "wss" && "border-emerald-300/25 bg-emerald-300/10 text-emerald-200"
-                                  )}
-                                >
-                                  {label}
-                                </Badge>
-                                <code className="min-w-0 break-all font-mono text-sm text-slate-50 sm:text-base">
-                                  {url}
-                                </code>
-                              </div>
-                              <div className="flex shrink-0 items-center justify-end gap-2 self-end sm:self-auto">
-                                <Badge className={cn("h-6 gap-1", stateMeta.badgeClassName)} variant="outline">
-                                  <StateIcon className={cn("size-3", probeState.status === "probing" && "animate-spin")} />
-                                  {stateMeta.label}
-                                </Badge>
-                                <span className="w-14 text-right font-mono text-xs text-slate-400">{latencyLabel}</span>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="icon-sm"
-                                  className="border-cyan-300/15 bg-cyan-300/10 text-cyan-100 hover:bg-cyan-300/15"
-                                  title={`复制 ${protocol} 地址`}
-                                  aria-label={`复制 ${protocol} 地址`}
-                                  onClick={() => copyEndpoint(url, id)}
-                                >
-                                  {copied ? <Check className="size-3.5 text-emerald-300" /> : <Copy className="size-3.5" />}
-                                </Button>
-                              </div>
-                            </div>
-                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                              <span className={cn("min-w-0", stateMeta.textClassName)}>{probeState.reason}</span>
-                              {probeState.checkedAt ? (
-                                <time className="text-slate-500" dateTime={new Date(probeState.checkedAt).toISOString()}>
-                                  检测 {formatProbeTime(probeState.checkedAt)}
-                                </time>
-                              ) : null}
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+          <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-white/80" />
+          <div className="absolute right-8 top-6 hidden gap-1.5 sm:flex" aria-hidden="true">
+            <span className="industrial-vent" />
+            <span className="industrial-vent" />
+            <span className="industrial-vent" />
           </div>
-        </div>
+
+          <CardHeader className="relative z-10 gap-4 p-5 sm:p-7">
+            <div className="flex min-w-0 items-start gap-4">
+              <div className="relative flex size-14 shrink-0 items-center justify-center rounded-full border border-white/70 bg-background text-[#ff4757] shadow-[var(--shadow-floating)]">
+                <RadioTower className="size-6" />
+                <span
+                  data-status-dot
+                  className={cn("industrial-led absolute -right-0.5 -top-0.5 size-3", aggregateMeta.dotClassName)}
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <CardTitle className="text-2xl font-bold text-[#2d3436] drop-shadow-[0_1px_0_#ffffff] sm:text-3xl">
+                    RPC 接入面板
+                  </CardTitle>
+                  <Badge
+                    className={cn(
+                      "h-7 gap-1 rounded-md px-2.5 font-mono text-xs font-bold uppercase shadow-[var(--shadow-sharp)]",
+                      aggregateMeta.badgeClassName
+                    )}
+                    variant="outline"
+                  >
+                    <AggregateIcon className={cn("size-3.5", isProbing && "animate-spin")} />
+                    {aggregateMeta.label}
+                  </Badge>
+                </div>
+                <CardDescription className="mt-1 max-w-md text-muted-foreground">
+                  固定 RPC 入口由 API 下发，前端只负责读取快照、显示状态并提供复制操作。
+                </CardDescription>
+              </div>
+            </div>
+
+            <CardAction className="self-center">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-lg"
+                className="industrial-button-secondary size-12 rounded-xl p-0"
+                title="重新探测"
+                aria-label="重新探测 RPC 状态"
+                disabled={isProbing}
+                onClick={runProbe}
+              >
+                <RefreshCcw className={cn("size-5", isProbing && "animate-spin")} />
+              </Button>
+            </CardAction>
+          </CardHeader>
+
+          <CardContent className="relative z-10 p-5 pt-0 sm:p-7 sm:pt-0">
+            <div className="mb-1 rounded-[22px] bg-[#d1d9e6] p-2 shadow-[var(--shadow-recessed)]">
+              <div className="industrial-screen rounded-2xl p-3 sm:p-4">
+                <div className="mb-4 flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full bg-[#ff4757] shadow-[0_0_10px_rgba(255,71,87,0.72)]" />
+                    <span className="size-2.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.7)]" />
+                    <span className="size-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.75)]" />
+                  </div>
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="industrial-label text-slate-400">上次 {lastProbeLabel}</span>
+                    <span className="font-mono text-xs uppercase tracking-[0.08em] text-slate-200/80">
+                      {serviceHost}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  {endpoints.length === 0 ? (
+                    <div
+                      data-endpoint-row
+                      className="rounded-xl border border-dashed border-white/15 bg-white/[0.05] px-3 py-4 text-sm text-slate-300 sm:px-4"
+                    >
+                      {isProbeLoading
+                        ? "正在从 API 获取 RPC 接入地址与实时状态。"
+                        : "RPC 接入地址暂不可用，请稍后重新探测。"}
+                    </div>
+                  ) : endpoints.map(({ id, label, protocol, result, url }) => {
+                    const copied = copiedTarget === id
+                    const probeState = isProbeLoading
+                      ? createProbingState(url, protocol)
+                      : createProbeState(result)
+                    const stateMeta = probeStatusMeta[probeState.status]
+                    const StateIcon = stateMeta.icon
+                    const latencyLabel =
+                      probeState.latencyMs === null ? "--" : `${probeState.latencyMs}ms`
+
+                    return (
+                      <div
+                        key={id}
+                        data-endpoint-row
+                        className="group/endpoint relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.05] px-3 py-3 text-slate-100 transition-[background,border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.08] sm:px-4"
+                      >
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                "h-7 shrink-0 rounded-md border-white/15 bg-white/10 px-2.5 font-mono text-xs font-bold uppercase text-slate-100",
+                                protocol === "wss" && "border-emerald-400/35 bg-emerald-400/15 text-emerald-100"
+                              )}
+                            >
+                              {label}
+                            </Badge>
+                            <code className="min-w-0 break-all font-mono text-sm text-slate-50 sm:text-base">
+                              {url}
+                            </code>
+                          </div>
+                          <div className="flex shrink-0 items-center justify-end gap-2 self-end sm:self-auto">
+                            <Badge
+                              className={cn(
+                                "h-7 gap-1 rounded-md px-2.5 font-mono text-xs font-bold uppercase",
+                                stateMeta.badgeClassName
+                              )}
+                              variant="outline"
+                            >
+                              <StateIcon className={cn("size-3.5", probeState.status === "probing" && "animate-spin")} />
+                              {stateMeta.label}
+                            </Badge>
+                            <span className="w-14 text-right font-mono text-xs text-slate-300">
+                              {latencyLabel}
+                            </span>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon-sm"
+                              className="industrial-button-secondary size-10 !min-h-10 rounded-lg p-0"
+                              title={`复制 ${protocol} 地址`}
+                              aria-label={`复制 ${protocol} 地址`}
+                              onClick={() => copyEndpoint(url, id)}
+                            >
+                              {copied ? <Check className="size-4 text-emerald-700" /> : <Copy className="size-4" />}
+                            </Button>
+                          </div>
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                          <span className={cn("min-w-0", stateMeta.textClassName)}>{probeState.reason}</span>
+                          {probeState.checkedAt ? (
+                            <time className="text-slate-400" dateTime={new Date(probeState.checkedAt).toISOString()}>
+                              检测 {formatProbeTime(probeState.checkedAt)}
+                            </time>
+                          ) : null}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
         <CustomProbeCard customProbe={probeSnapshot?.customProbe} />
       </div>
     </div>
